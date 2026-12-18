@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-MisterExcel ("L'atelier des fonctions Excel") is a bilingual (FR/EN) reference and learning app for Excel's 540 functions. It is a plain static site: `index.html`, `styles.css`, `data.js`, `app.js`. No build step, no package manager, no framework, no tests, no git repo.
+MisterExcel ("L'atelier des fonctions Excel") is a bilingual (FR/EN) reference and learning app for Excel's 540 functions. It is a plain static site: `index.html`, `styles.css`, `data.js`, `playground.js`, `app.js`. No build step, no package manager, no framework, no test suite.
 
 ## Running
 
@@ -12,7 +12,7 @@ Open `index.html` directly in a browser, or serve the folder (e.g. `python3 -m h
 
 ## Architecture
 
-Two classic `<script>` tags, loaded in order: `data.js` defines global constants, then `app.js` consumes them. Everything lives in the global scope (no modules), and inline `onclick="..."` handlers in generated HTML call top-level functions like `openDetail`, `setCat`, `toggleFav`, `goPage`. Renaming any of those functions means updating the HTML template strings too.
+Three classic `<script>` tags, loaded in order: `data.js` (global constants), `playground.js` (interactive sandbox), `app.js` (the app, which boots at the end of the file). `playground.js` loads before `app.js` so its functions exist at boot, which means it must only touch `app.js` globals (`lang`, `ENTRIES`, `BY_EN`, `esc`, `toast`) inside functions, never at top level. Everything lives in the global scope (no modules), and inline `onclick="..."` handlers in generated HTML call top-level functions like `openDetail`, `setCat`, `toggleFav`, `goPage`. Renaming any of those functions means updating the HTML template strings too.
 
 ### Data (`data.js`)
 
@@ -24,6 +24,7 @@ Two classic `<script>` tags, loaded in order: `data.js` defines global constants
   - `ex: [[titleFr, titleEn, formulaFr, formulaEn, explFr, explEn], ...]`
   - `adv`: same shape as one `ex` item
   - `tips` / `pit`: `[[fr, en], ...]`
+- `PLAYGROUNDS`: interactive sandboxes keyed by English name (only `SUMIF` so far). `rows` is the sheet from row 1 (text cells may be `[fr, en]`), `result` is the cell holding the learner's formula, and each challenge has `q`, `hint`, `sol` (`[fr, en]` formulas), `fn` (function the answer must use) and optional `bonus`. The expected answer is recomputed by evaluating `sol` on the current data, so learners can edit cells freely.
 - `PATHS`: guided learning paths, each with `f`: an ordered list of English function names. `PATHS[0]`'s first 5 drive the sidebar "daily" progress card.
 
 ### App (`app.js`)
@@ -37,8 +38,19 @@ Two classic `<script>` tags, loaded in order: `data.js` defines global constants
 - Popularity sort uses the hardcoded `POP` list; everything else falls back to `BULK_RAW` order.
 - Always pass user-visible data through `esc()` when interpolating into HTML.
 
+### Sandbox (`playground.js`)
+
+- A small hand-written formula engine, no dependency: `pgLex` → `pgParse` (recursive descent to an AST) → `pgEval`. `pgRun(src, ctx)` returns `{kind: "blank" | "syntax" | "error" | "value"}`. Syntax problems throw `SynErr` (with `incomplete` when the formula is just unfinished), Excel errors throw `XlErr` with a code (`NAME`, `VALUE`, `DIV0`, `REF`, `SOON` for known-but-unimplemented functions) and a learner-friendly message.
+- Parsing follows the current `lang`: `;` and decimal `,` in FR, `,` and `.` in EN; using the other separator is a deliberate, explained error. Function names are accepted in both languages (`fnLookup`).
+- Implemented functions live in the `FX` table (`{min, max, f, lazy?}`); add entries there to support new playgrounds. Single-cell refs evaluate to 1×1 ranges, like Excel (so `SUMIF(A2:A9;"x";C2)` resizes `C2`). Criteria (`">1000"`, `"<>Paris"`, `"C*"`) are handled by `critOf`.
+- The formula bar is a transparent `<input>` over a `.pg-mirror` div that shows the same text colored. Both must keep identical font metrics (ligatures disabled) or the caret drifts. Referenced ranges get the same color in the bar and in the grid.
+- Progress is stored in `localStorage` `mx_practice` (`{EN_NAME: [solved challenge indexes]}`); a function is "practiced" when all non-bonus challenges are solved. Per-session state (current challenge, formula, edited cells) lives in `PG_STATE`.
+- UI strings for the sandbox are in `PG_UI` (read with `pt` / `ptf`), not in `UI`, because `UI` doesn't exist yet when `playground.js` loads.
+
 ## Gotchas
 
+- Changing only the URL hash doesn't re-render: there is no `hashchange` listener, the hash is read once at boot.
+
 - The "540" count is hardcoded in several `UI` strings and in `index.html`'s `#navCount` default. Only `#navCount` is updated dynamically from `ENTRIES.length`; update the strings if the number of functions changes.
-- Any name referenced in `CURATED`, `POP`, `PATHS`, `SPEC` or the hero (`openDetail('SUMIF')`) must exist as an English name in `BULK_RAW`, otherwise `BY_EN[k]` is undefined and rendering breaks (e.g. `renderPaths` dereferences it directly).
+- Any name referenced in `CURATED`, `POP`, `PATHS`, `PLAYGROUNDS`, `SPEC` or the hero (`openDetail('SUMIF')`) must exist as an English name in `BULK_RAW`, otherwise `BY_EN[k]` is undefined and rendering breaks (e.g. `renderPaths` dereferences it directly).
 - Content and code comments are written in French; keep UI copy bilingual and in sync between `fr` and `en`.

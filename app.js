@@ -217,6 +217,7 @@ function cardHTML(e){
     <div class="card-foot">
       <span class="chip" style="background:${c.bg};color:${c.c}">${esc(catName(e.cat))}</span>
       <span class="level">${lvlName(e)}</span>
+      ${PLAYGROUNDS[e.en] ? `<span class="try-tag">▶ ${pt("interactive")}</span>` : ""}
       <span class="card-arrow">→</span>
     </div>
   </article>`;
@@ -317,8 +318,9 @@ function detailHTML(e){
     <div class="detail-names"><span class="detail-name">${esc(name)}</span><span class="detail-other">${esc(other)}</span></div>
     <p class="detail-desc">${esc(desc)}</p>
     <div class="detail-chips">
-      <span class="chip">${esc(catName(e.cat))}</span><span class="chip">${lvlName(e)}</span>
+      <span class="chip">${esc(catName(e.cat))}</span><span class="chip">${lvlName(e)}</span>${pgChip(e.en)}
       <span class="detail-actions">
+        ${PLAYGROUNDS[e.en] ? `<button class="btn-train" onclick="document.getElementById('playground').scrollIntoView({behavior:'smooth'})">▶ ${pt("train")}</button>` : ""}
         <button class="btn-light" onclick="copyFormula('${e.en}','${lang}')">⧉ ${t("copy")}</button>
         <button class="btn-fav ${favs.has(e.en)?"on":""}" onclick="toggleFav(event,'${e.en}')">🔖 ${favs.has(e.en)?t("favRemove"):t("favAdd")}</button>
       </span>
@@ -329,6 +331,8 @@ function detailHTML(e){
     <div class="syntax-box"><div class="lbl">${t("synFr")}<button class="copy-mini" onclick="copyFormula('${e.en}','fr')">⧉ ${t("copy")}</button></div><div class="syntax-code mono">${esc(syntaxOf(e,"fr"))}</div></div>
     <div class="syntax-box"><div class="lbl">${t("synEn")}<button class="copy-mini" onclick="copyFormula('${e.en}','en')">⧉ ${t("copy")}</button></div><div class="syntax-code mono">${esc(syntaxOf(e,"en"))}</div></div>
   </div>
+
+  ${PLAYGROUNDS[e.en] ? `<section class="d-section playground" id="playground"></section>` : ""}
 
   ${argsRows?`<section class="d-section"><h3>${t("arguments")}</h3>
     <table class="args"><tr><th>${t("arg")}</th><th>${t("desc")}</th></tr>${argsRows}</table></section>`:""}
@@ -348,6 +352,7 @@ function detailHTML(e){
 function renderDetail(){
   const e = BY_EN[detailEn];
   $("#viewRoot").innerHTML = detailHTML(e);
+  mountPlayground(e);
   window.scrollTo({top:0});
 }
 
