@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MisterExcel — L'atelier des fonctions Excel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo">ƒx</div>
+    <div>
+      <div class="brand-name">MisterExcel</div>
+      <div class="brand-sub">L'ATELIER DES FONCTIONS EXCEL</div>
+    </div>
+  </div>
+
+  <div class="side-label" data-i18n="yourspace">VOTRE ESPACE</div>
+  <nav class="side-nav">
+    <button class="side-link active" data-view="library">
+      <span class="ic">📖</span><span data-i18n="navFunctions">Les fonctions</span>
+      <span class="count" id="navCount">540</span>
+    </button>
+    <button class="side-link" data-view="fav">
+      <span class="ic">🔖</span><span data-i18n="navFav">Mes favoris</span>
+      <span class="count" id="favCount">0</span>
+    </button>
+    <button class="side-link" data-view="paths">
+      <span class="ic">🧭</span><span data-i18n="navPaths">Mes parcours</span>
+    </button>
+  </nav>
+
+  <div class="side-label" data-i18n="byCat">PAR CATÉGORIE</div>
+  <nav class="side-cats" id="sideCats"></nav>
+
+  <div class="daily-card">
+    <div class="daily-title" data-i18n="dailyTitle">Un peu chaque jour.</div>
+    <p data-i18n="dailyText">5 fonctions pour bien commencer avec Excel.</p>
+    <div class="progress"><div class="progress-bar" id="dailyBar"></div></div>
+    <div class="daily-meta" id="dailyMeta"></div>
+    <button class="daily-cta" id="dailyCta"><span data-i18n="continue">Continuer</span> →</button>
+  </div>
+
+  <div class="side-foot">
+    <span data-i18n="foot1">Pensé pour les esprits curieux.</span><br>
+    <strong data-i18n="foot2">Excel, simplement.</strong>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="crumbs" id="crumbs"></div>
+    <div class="top-right">
+      <div class="lang-switch">
+        <button id="langFr" class="lang-btn active">FR</button>
+        <span class="lang-sep">/</span>
+        <button id="langEn" class="lang-btn">EN</button>
+        <span class="chev">▾</span>
+      </div>
+      <div class="avatar" title="Claire Leroy">CL</div>
+    </div>
+  </header>
+
+  <div id="viewRoot"></div>
+</main>
+
+<div class="toast" id="toast"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
