@@ -57,9 +57,9 @@ export function sheetOf(e: FnEntry): FnSheet {
     }],
     advanced: {
       title: ["Aller plus loin", "Going further"],
-      formula: [`=SI.ERREUR(${fr.slice(1)};"—")`, `=IFERROR(${en.slice(1)},"—")`],
+      formula: [`=SIERREUR(${fr.slice(1)};"—")`, `=IFERROR(${en.slice(1)},"—")`],
       explanation: [
-        "Protégez l'appel avec SI.ERREUR pour obtenir une valeur propre même si les données sont incomplètes.",
+        "Protégez l'appel avec SIERREUR pour obtenir une valeur propre même si les données sont incomplètes.",
         "Wrap the call with IFERROR to get a clean value even when data is incomplete.",
       ],
     },

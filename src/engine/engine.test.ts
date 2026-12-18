@@ -49,7 +49,7 @@ describe("calculs", () => {
     ['=NB.SI(B2:B9;"C*")', "5"],
     ['=SOMME.SI.ENS(C2:C9;A2:A9;"Paris";B2:B9;"Thé")', "1 530"],
     ['=MOYENNE.SI(A2:A9;"Lyon";C2:C9)', "820"],
-    ["=SI.ERREUR(C2/0;0)", "0"],
+    ["=SIERREUR(C2/0;0)", "0"],
     ['="Total "&SOMME(C2:C9)', "Total 7430"],
   ])("%s → %s", (f, v) => expect(calc(f).replace(/\u202f/g, " ")).toBe(v));
 
@@ -74,7 +74,7 @@ describe("erreurs pédagogiques", () => {
   });
   it("propose le bon nom de fonction", () => {
     expect(message('=SOMMESI(A2:A9;"Paris";C2:C9)')).toMatch(/SOMME\.SI \?/);
-    expect(message("=SIERREUR(1;0)")).toMatch(/SI\.ERREUR/);
+    expect(message("=SIEREUR(1;0)")).toMatch(/SIERREUR \?/);
   });
   it("distingue formule inachevée et formule fausse", () => {
     const eng = createEngine("fr"), sheet = sumifSheet("fr");

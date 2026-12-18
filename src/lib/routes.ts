@@ -4,4 +4,5 @@ export const paths = {
   fn: (en: string) => `/fonctions/${encodeURIComponent(en)}`,
   favorites: "/favoris",
   learning: "/parcours",
+  translator: "/traducteur",
 };

@@ -438,20 +438,20 @@ export const CURATED: Record<string, FnSheet> = {
     examples: [
       {
         title: ["Division protégée", "Safe division"],
-        formula: ["=SI.ERREUR(A1/B1;0)", "=IFERROR(A1/B1,0)"],
+        formula: ["=SIERREUR(A1/B1;0)", "=IFERROR(A1/B1,0)"],
         explanation: ["Renvoie 0 si B1 est nul ou vide.", "Returns 0 if B1 is zero or empty."]
       }
     ],
     advanced: {
       title: ["Recherche propre sans #N/A", "Clean lookup without #N/A"],
-      formula: ["=SI.ERREUR(RECHERCHEX(E2;A2:A10;B2:B10);\"—\")", "=IFERROR(XLOOKUP(E2,A2:A10,B2:B10),\"—\")"],
+      formula: ["=SIERREUR(RECHERCHEX(E2;A2:A10;B2:B10);\"—\")", "=IFERROR(XLOOKUP(E2,A2:A10,B2:B10),\"—\")"],
       explanation: ["Un tiret propre plutôt qu'une erreur moche — mais RECHERCHEX a déjà un 4e argument dédié.", "A neat dash instead of an ugly error — though XLOOKUP already has a dedicated 4th argument."]
     },
     tips: [
-      ["SI.NA ne capture que #N/A ; SI.ERREUR capture tout.", "IFNA catches only #N/A; IFERROR catches everything."]
+      ["SI.NON.DISP ne capture que #N/A ; SIERREUR capture tout.", "IFNA catches only #N/A; IFERROR catches everything."]
     ],
     pitfalls: [
-      ["SI.ERREUR partout masque les vraies erreurs de conception : réservez-le aux cas limites.", "Blanket IFERROR hides real design bugs: reserve it for edge cases."]
+      ["SIERREUR partout masque les vraies erreurs de conception : réservez-le aux cas limites.", "Blanket IFERROR hides real design bugs: reserve it for edge cases."]
     ]
   },
   CONCAT: {

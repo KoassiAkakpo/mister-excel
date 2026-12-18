@@ -283,7 +283,7 @@ export const GENERIC_TIPS: Record<CatKey, Bi[]> = {
     ["Enchaînez ARRONDI seulement au moment de présenter, jamais avant un calcul intermédiaire.", "Only ROUND for display, never before intermediate calculations."]
   ],
   logique: [
-    ["Préférez SI.ERREUR en parachute plutôt qu'une forêt de SI.", "Wrap with IFERROR instead of a forest of IFs."],
+    ["Préférez SIERREUR en parachute plutôt qu'une forêt de SI.", "Wrap with IFERROR instead of a forest of IFs."],
     ["Testez les cas limites (vide, zéro) dès la conception.", "Test edge cases (empty, zero) from the start."]
   ],
   recherche: [

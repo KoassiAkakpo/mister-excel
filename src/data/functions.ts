@@ -73,8 +73,8 @@ maths|TRONQUE|TRUNC|2|Tronque les décimales.|Truncates decimals.
 logique|ET|AND|1|Vrai si toutes les conditions sont vraies.|True if all conditions are true.
 logique|FAUX|FALSE|1|Renvoie la valeur logique FAUX.|Returns the logical value FALSE.
 logique|SI|IF|1|Choix selon une condition.|Choice based on a condition.
-logique|SI.ERREUR|IFERROR|2|Remplace une erreur par une valeur propre.|Replaces an error with a fallback.
-logique|SI.NA|IFNA|2|Remplace seulement #N/A.|Replaces only #N/A.
+logique|SIERREUR|IFERROR|2|Remplace une erreur par une valeur propre.|Replaces an error with a fallback.
+logique|SI.NON.DISP|IFNA|2|Remplace seulement #N/A.|Replaces only #N/A.
 logique|SI.CONDITIONS|IFS|2|Plusieurs conditions en cascade, lisibles.|Several cascading conditions, readable.
 logique|LAMBDA|LAMBDA|3|Crée une fonction personnalisée.|Creates a custom function.
 logique|LET|LET|3|Nomme des résultats intermédiaires.|Names intermediate results.
@@ -86,7 +86,7 @@ logique|BYROW|BYROW|3|Applique LAMBDA par ligne.|Applies LAMBDA per row.
 logique|MAKEARRAY|MAKEARRAY|3|Construit un tableau par LAMBDA.|Builds an array via LAMBDA.
 logique|NON|NOT|1|Inverse une condition logique.|Inverts a logical condition.
 logique|OU|OR|1|Vrai si au moins une condition est vraie.|True if any condition is true.
-logique|SWITCH|SWITCH|2|Choisit selon la valeur d'une expression.|Picks based on an expression's value.
+logique|SI.MULTIPLE|SWITCH|2|Choisit selon la valeur d'une expression.|Picks based on an expression's value.
 logique|VRAI|TRUE|1|Renvoie la valeur logique VRAI.|Returns the logical value TRUE.
 logique|XOR|XOR|3|Ou exclusif : vrai si un seul est vrai.|Exclusive or: true if exactly one is true.
 logique|ISOMITTED|ISOMITTED|3|Teste si un argument LAMBDA est omis.|Tests whether a LAMBDA argument is omitted.
@@ -176,7 +176,7 @@ dates|MAINTENANT|NOW|1|Date et heure courantes.|Current date and time.
 dates|SECONDE|SECOND|1|Secondes d'une date-heure.|Seconds of a datetime.
 dates|TEMPS|TIME|2|Construit une heure.|Builds a time.
 dates|TEMPSVAL|TIMEVALUE|2|Convertit un texte en heure.|Converts text to a time.
-dates|AUJOURD'HUI|TODAY|1|Date du jour.|Today's date.
+dates|AUJOURDHUI|TODAY|1|Date du jour.|Today's date.
 dates|JOURSEM|WEEKDAY|1|Jour de la semaine (1-7).|Weekday (1-7).
 dates|NO.SEMAINE|WEEKNUM|2|Numéro de semaine.|Week number.
 dates|JOUR.OUVRE|WORKDAY|2|Décale de jours ouvrés.|Shifts by working days.
@@ -328,8 +328,8 @@ stats|LOI.WEIBULL|WEIBULL|3|Loi de Weibull (héritée).|Weibull distribution (le
 stats|TEST.Z|Z.TEST|3|Test z sur une moyenne.|z-test on a mean.
 finance|INTERETS.CUMULES|ACCRINT|3|Intérêts courus d'un titre.|Accrued interest of a security.
 finance|INTERETS.COURUS.M|ACCRINTM|3|Intérêts courus à l'échéance.|Accrued interest at maturity.
-finance|AMORDEGRC|DB|2|Amortissement dégressif.|Declining-balance depreciation.
-finance|AMORDEGRC|DDB|2|Double amortissement dégressif.|Double declining-balance.
+finance|DB|DB|2|Amortissement dégressif.|Declining-balance depreciation.
+finance|DDB|DDB|2|Double amortissement dégressif.|Double declining-balance.
 finance|DOUBLE.AMORT|DDB2|2|Double amortissement (variante FR).|Double depreciation (FR variant).
 finance|LINAMOR|SLN|2|Amortissement linéaire.|Straight-line depreciation.
 finance|AMORLINC|AMORLINC|2|Amortissement linéaire (FR).|Linear depreciation (FR).
@@ -355,7 +355,7 @@ finance|INTPER|IPMT|2|Intérêts d'une période donnée.|Interest for a given pe
 finance|TRI|IRR|2|Taux de rentabilité interne.|Internal rate of return.
 finance|INTPERCUMULE|ISPMT|3|Intérêts d'une période (linéaire).|Interest for a period (linear).
 finance|DUREE.MOD|MDURATION|3|Durée modifiée d'un titre.|Modified duration of a security.
-finance|TRIM|MIRR|2|TRI avec taux de réinvestissement.|IRR with reinvestment rates.
+finance|TRI.MODIFIE|MIRR|2|TRI avec taux de réinvestissement.|IRR with reinvestment rates.
 finance|TAUX.NOMINAL|NOMINAL|2|Taux nominal équivalent.|Equivalent nominal rate.
 finance|NPM|NPER|2|Nombre de périodes d'un prêt.|Number of periods of a loan.
 finance|VAN|NPV|2|Valeur actuelle nette.|Net present value.
