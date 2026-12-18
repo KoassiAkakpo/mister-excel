@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-page: #F4F6F0;
+  --color-ink: #14261D;
+  --color-soft: #3D4A43;
+  --color-muted: #68766E;
+  --color-faint: #9AA69E;
+  --color-line: #E4E8DC;
+  --color-hover: #F2F5EE;
+  --color-subtle: #F6F8F2;
+  --color-brand: #0E7A4D;
+  --color-brand-deep: #0B6A41;
+  --color-brand-ok: #2FA36B;
+  --color-forest: #0B3B2C;
+  --color-forest-2: #0E4A37;
+  --color-mint: #E2F1E8;
+  --color-sun: #E9D44D;
+  --color-sun-ink: #5C4B00;
+  --color-sun-soft: #FFF4B8;
+
+  --shadow-card: 0 1px 2px rgba(20, 38, 29, .05), 0 8px 24px rgba(20, 38, 29, .05);
+  --shadow-lift: 0 4px 10px rgba(20, 38, 29, .07), 0 16px 32px rgba(20, 38, 29, .08);
+  --radius-card: 14px;
+
+  --animate-win: win 1s ease;
+  @keyframes win {
+    0% { background-color: #7BD3A3; }
+    100% { background-color: var(--color-sun-soft); }
+  }
+}
+
+@layer base {
+  /* Interligne du navigateur, comme l'ancien site (Tailwind impose 1.5 par défaut). */
+  html { line-height: normal; }
+  body { @apply bg-page text-ink font-sans antialiased; }
+  /* Pas de ligatures dans les formules : JetBrains Mono afficherait >= comme ≥, or il faut taper >= dans Excel. */
+  .font-mono, .formula-text { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  button { @apply cursor-pointer; }
+  button:disabled { @apply cursor-default; }
+}
+
+@layer components {
+  /* Dégradé vert foncé des bandeaux (accueil, fiche, consigne du bac à sable). */
+  .bg-forest-gradient { background-image: linear-gradient(120deg, var(--color-forest), var(--color-forest-2)); }
+
+  /* Barre de formule : l'input est transparent, le miroir derrière affiche le même texte coloré.
+     Les deux doivent garder exactement les mêmes métriques (police, taille, padding, ligatures),
+     sinon le curseur se décale par rapport au texte. */
+  .formula-text {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 22px;
+    padding: 12px 14px;
+    letter-spacing: 0;
+    white-space: pre;
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0, "calt" 0;
+  }
+}

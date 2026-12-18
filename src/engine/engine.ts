@@ -1,0 +1,528 @@
+/* Mini-moteur de formules Excel : analyse lexicale → arbre syntaxique → évaluation.
+   createEngine(lang) renvoie un moteur réglé pour une langue :
+   - fr : arguments séparés par « ; », virgule décimale, messages en français ;
+   - en : arguments séparés par « , », point décimal, messages en anglais.
+   Les noms de fonctions sont acceptés dans les deux langues. */
+
+import type { Lang } from "../data/types";
+import { BY_EN, ENTRIES } from "../lib/functions";
+import { parseRef } from "./refs";
+
+/* ---------- Types ---------- */
+export type Scalar = number | string | boolean | null;
+export interface RangeVal { range: true; c1: number; r1: number; c2: number; r2: number; w: number; h: number; vals: Scalar[][] }
+type Value = Scalar | RangeVal;
+
+export type Ast =
+  | { t: "num"; v: number }
+  | { t: "str"; v: string }
+  | { t: "bool"; v: boolean }
+  | { t: "empty" }
+  | { t: "name"; v: string }
+  | { t: "ref"; c: number; r: number }
+  | { t: "range"; c1: number; r1: number; c2: number; r2: number }
+  | { t: "neg"; a: Ast }
+  | { t: "bin"; op: string; a: Ast; b: Ast }
+  | { t: "call"; raw: string; en: string | null; args: Ast[] };
+
+/** Ce que le moteur peut lire de la feuille. */
+export interface SheetCtx {
+  get(c: number, r: number): Scalar;
+  /** Vrai si la zone contient la cellule de la formule (référence circulaire). */
+  isSelf(c1: number, r1: number, c2: number, r2: number): boolean;
+}
+
+export type ErrCode = "NAME" | "VALUE" | "DIV0" | "REF" | "NA" | "SOON";
+
+/** Erreur Excel (#NOM?, #VALEUR!…). SOON : fonction connue mais pas encore calculée par le moteur. */
+export class XlErr {
+  code: ErrCode;
+  msg: string;
+  constructor(code: ErrCode, msg = "") { this.code = code; this.msg = msg; }
+}
+/** Formule mal écrite. incomplete : simplement pas finie (on est en train de la taper). */
+export class SynErr {
+  msg: string;
+  incomplete: boolean;
+  constructor(msg: string, incomplete = false) { this.msg = msg; this.incomplete = incomplete; }
+}
+
+export type RunResult =
+  | { kind: "blank" }
+  | { kind: "syntax"; msg: string; incomplete: boolean }
+  | { kind: "error"; err: XlErr; ast: Ast }
+  | { kind: "value"; v: Exclude<Scalar, null>; ast: Ast };
+
+interface Token { t: "str" | "num" | "fn" | "ref" | "bool" | "name" | "sep" | "op"; v?: string | number | boolean; raw: string }
+type FnImpl =
+  | { min: number; max: number; lazy?: false; f: (a: Value[], label: string) => Value }
+  | { min: number; max: number; lazy: true; f: (n: Ast[], E: (n: Ast) => Value) => Value };
+
+/* ---------- Noms de fonctions (partagés par les deux langues) ---------- */
+let FN_FR: Record<string, string> | null = null;
+let FN_EN: Record<string, string> = {};
+function fnIndex() {
+  if (!FN_FR) {
+    FN_FR = {};
+    for (const e of ENTRIES) { FN_FR[e.fr.toUpperCase()] = e.en; FN_EN[e.en.toUpperCase()] = e.en; }
+  }
+  return { fr: FN_FR, en: FN_EN };
+}
+function lev(a: string, b: string, cap: number): number {
+  if (Math.abs(a.length - b.length) >= cap) return cap;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+const ERR_LABEL: Record<ErrCode, readonly [string, string]> = {
+  NAME: ["#NOM?", "#NAME?"], VALUE: ["#VALEUR!", "#VALUE!"], DIV0: ["#DIV/0!", "#DIV/0!"],
+  REF: ["#REF!", "#REF!"], NA: ["#N/A", "#N/A"], SOON: ["?", "?"],
+};
+const ERR_DEFAULT: Partial<Record<ErrCode, readonly [string, string]>> = {
+  NAME: ["Excel ne reconnaît pas un nom dans la formule.", "Excel doesn't recognise a name in the formula."],
+  VALUE: ["Un élément n'a pas le bon type, par exemple du texte à la place d'un nombre.", "Something has the wrong type, for example text where a number is expected."],
+  DIV0: ["La formule divise par zéro, ou par une cellule vide.", "The formula divides by zero, or by an empty cell."],
+  REF: ["La formule fait référence à une cellule impossible.", "The formula refers to an impossible cell."],
+  NA: ["Valeur non disponible.", "Value not available."],
+};
+
+const isRange = (v: unknown): v is RangeVal => typeof v === "object" && v !== null && (v as RangeVal).range === true;
+
+/** Un appel utilise-t-il la fonction `en` quelque part dans l'arbre ? */
+export function astUses(n: Ast, en: string): boolean {
+  switch (n.t) {
+    case "call": return n.en === en || n.args.some((x) => astUses(x, en));
+    case "bin": return astUses(n.a, en) || astUses(n.b, en);
+    case "neg": return astUses(n.a, en);
+    default: return false;
+  }
+}
+
+/* ---------- Le moteur ---------- */
+export type Engine = ReturnType<typeof makeEngine>;
+const ENGINES: Partial<Record<Lang, Engine>> = {};
+export const createEngine = (lang: Lang): Engine => (ENGINES[lang] ??= makeEngine(lang));
+
+function makeEngine(lang: Lang) {
+  const fr = lang === "fr";
+  const bi = (f: string, e: string) => (fr ? f : e);
+  const SEP = fr ? ";" : ",", DEC = fr ? "," : ".", WRONG_SEP = fr ? "," : ";";
+
+  /* Nombre tapé en texte : "1 250,5" (fr) ou "1,250.5" (en). */
+  function num(s: string): number | null {
+    let x = s.trim().replace(/[\s\u00a0\u202f]/g, "");
+    if (!x) return null;
+    x = fr ? x.replace(",", ".") : x.replace(/,(?=\d{3}(\D|$))/g, "");
+    return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(x) ? parseFloat(x) : null;
+  }
+  function fnLookup(raw: string): string | null {
+    const { fr: F, en: E } = fnIndex(), u = raw.toUpperCase();
+    return fr ? (F[u] ?? E[u] ?? null) : (E[u] ?? F[u] ?? null);
+  }
+  const fnLabel = (en: string | null, raw: string) =>
+    en && BY_EN[en] ? (fr ? BY_EN[en].fr : BY_EN[en].en) : raw.toUpperCase();
+  function unknownFnMsg(raw: string) {
+    const u = raw.toUpperCase();
+    let best: string | null = null, bd = 3;
+    for (const e of ENTRIES) {
+      const n = fr ? e.fr : e.en, d = lev(u, n.toUpperCase(), bd);
+      if (d < bd) { bd = d; best = n; }
+    }
+    return bi(`Excel ne connaît aucune fonction « ${raw} ».`, `Excel has no function called "${raw}".`) +
+      (best ? bi(` Vouliez-vous écrire ${best} ?`, ` Did you mean ${best}?`) : bi(" Vérifiez l'orthographe.", " Check the spelling."));
+  }
+
+  /* ---------- Analyse lexicale ---------- */
+  function lex(src: string): Token[] {
+    const isDigit = (ch: string | undefined) => !!ch && ch >= "0" && ch <= "9";
+    const toks: Token[] = [];
+    let i = 0;
+    while (i < src.length) {
+      const ch = src[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if (ch === '"') {
+        let j = i + 1, s = "";
+        for (;;) {
+          if (j >= src.length) throw new SynErr(bi('Il manque un guillemet fermant ".', 'A closing quote " is missing.'), true);
+          if (src[j] === '"') { if (src[j + 1] === '"') { s += '"'; j += 2; continue; } break; }
+          s += src[j++];
+        }
+        toks.push({ t: "str", v: s, raw: src.slice(i, j + 1) });
+        i = j + 1; continue;
+      }
+      if (isDigit(ch) || (ch === DEC && isDigit(src[i + 1]))) {
+        let j = i;
+        while (isDigit(src[j])) j++;
+        if (src[j] === DEC && isDigit(src[j + 1])) { j++; while (isDigit(src[j])) j++; }
+        let v = parseFloat(src.slice(i, j).replace(DEC, "."));
+        if (src[j] === "%") { v /= 100; j++; }
+        toks.push({ t: "num", v, raw: src.slice(i, j) });
+        i = j; continue;
+      }
+      if (/[\p{L}_$]/u.test(ch)) {
+        let j = i;
+        while (j < src.length && /[\p{L}\p{N}._$]/u.test(src[j])) j++;
+        const w = src.slice(i, j);
+        if (src[j] === "(") toks.push({ t: "fn", v: w, raw: w });
+        else if (parseRef(w)) toks.push({ t: "ref", v: w, raw: w });
+        else if (/^(VRAI|TRUE)$/i.test(w)) toks.push({ t: "bool", v: true, raw: w });
+        else if (/^(FAUX|FALSE)$/i.test(w)) toks.push({ t: "bool", v: false, raw: w });
+        else toks.push({ t: "name", v: w, raw: w });
+        i = j; continue;
+      }
+      if (ch === SEP) { toks.push({ t: "sep", raw: ch }); i++; continue; }
+      if (ch === WRONG_SEP) throw new SynErr(fr
+        ? "En français, les arguments se séparent par un point-virgule (;), pas par une virgule. La virgule sert aux décimales."
+        : "In English Excel, arguments are separated by commas (,), not semicolons.");
+      const two = src.slice(i, i + 2);
+      if (two === "<=" || two === ">=" || two === "<>") { toks.push({ t: "op", v: two, raw: two }); i += 2; continue; }
+      if ("+-*/^&=<>():".includes(ch)) { toks.push({ t: "op", v: ch, raw: ch }); i++; continue; }
+      throw new SynErr(bi(`Caractère inattendu : « ${ch} ».`, `Unexpected character: "${ch}".`));
+    }
+    return toks;
+  }
+
+  /* ---------- Analyse syntaxique (descente récursive) ---------- */
+  function parse(src: string): Ast | null {
+    const s = src.trim();
+    if (!s) return null;
+    if (s[0] !== "=") throw new SynErr(bi("Une formule commence toujours par le signe =.", "A formula always starts with an = sign."));
+    const toks = lex(s.slice(1));
+    let p = 0;
+    const peek = (): Token | undefined => toks[p];
+    const isOp = (v: string) => toks[p]?.t === "op" && toks[p].v === v;
+    const end = () => new SynErr(bi("La formule n'est pas terminée.", "The formula isn't finished."), true);
+    const noClose = () => new SynErr(bi("Il manque une parenthèse fermante « ) ».", 'A closing parenthesis ")" is missing.'), true);
+    function unexpected(k: Token) {
+      const prev = toks[p - 1];
+      if (k.t === "op" && k.v === ")") return new SynErr(bi("Il y a une parenthèse fermante en trop.", "There's one closing parenthesis too many."));
+      if (k.t === "op" && k.v === "(" && prev?.t === "name") return new SynErr(bi("Pas d'espace entre le nom de la fonction et sa parenthèse.", "No space between the function name and its parenthesis."));
+      return new SynErr(bi(`« ${k.raw} » est mal placé ici. Il manque peut-être un opérateur ou un séparateur.`, `"${k.raw}" is out of place here. Maybe an operator or a separator is missing.`));
+    }
+    const CMP = ["=", "<>", "<", ">", "<=", ">="];
+    const binLoop = (next: () => Ast, ops: string[]) => () => {
+      let a = next();
+      while (peek()?.t === "op" && ops.includes(peek()!.v as string)) {
+        const op = toks[p++].v as string;
+        a = { t: "bin", op, a, b: next() };
+      }
+      return a;
+    };
+    const prim = (): Ast => {
+      const k = toks[p++];
+      if (!k) throw end();
+      if (k.t === "num") return { t: "num", v: k.v as number };
+      if (k.t === "str") return { t: "str", v: k.v as string };
+      if (k.t === "bool") return { t: "bool", v: k.v as boolean };
+      if (k.t === "name") return { t: "name", v: k.v as string };
+      if (k.t === "ref") {
+        const a = parseRef(k.v as string)!;
+        if (!isOp(":")) return { t: "ref", c: a.c, r: a.r };
+        p++;
+        const k2 = toks[p++];
+        if (!k2) throw end();
+        if (k2.t !== "ref") throw new SynErr(bi("Après « : », il faut une cellule, par exemple A9.", 'After ":" you need a cell, e.g. A9.'));
+        const b = parseRef(k2.v as string)!;
+        return { t: "range", c1: Math.min(a.c, b.c), r1: Math.min(a.r, b.r), c2: Math.max(a.c, b.c), r2: Math.max(a.r, b.r) };
+      }
+      if (k.t === "fn") {
+        p++; // la parenthèse ouvrante
+        const node: Ast & { t: "call" } = { t: "call", raw: k.v as string, en: fnLookup(k.v as string), args: [] };
+        if (!peek()) throw noClose();
+        if (isOp(")")) { p++; return node; }
+        for (;;) {
+          const nk = peek();
+          node.args.push(nk && (nk.t === "sep" || isOp(")")) ? { t: "empty" } : cmp());
+          const after = peek();
+          if (!after) throw noClose();
+          if (after.t === "sep") { p++; if (!peek()) throw end(); continue; }
+          if (isOp(")")) { p++; return node; }
+          throw unexpected(after);
+        }
+      }
+      if (k.t === "op" && k.v === "(") {
+        const e = cmp();
+        const after = peek();
+        if (!after) throw noClose();
+        if (!isOp(")")) throw unexpected(after);
+        p++;
+        return e;
+      }
+      p--;
+      throw unexpected(k);
+    };
+    const pow = (): Ast => {
+      let a = prim();
+      while (isOp("^")) { p++; a = { t: "bin", op: "^", a, b: una() }; }
+      return a;
+    };
+    const una = (): Ast => {
+      if (isOp("-")) { p++; return { t: "neg", a: una() }; }
+      if (isOp("+")) { p++; return una(); }
+      return pow();
+    };
+    const mul = binLoop(una, ["*", "/"]);
+    const add = binLoop(mul, ["+", "-"]);
+    const cat = binLoop(add, ["&"]);
+    const cmp = binLoop(cat, CMP);
+    const ast = cmp();
+    if (p < toks.length) throw unexpected(toks[p]);
+    return ast;
+  }
+
+  /* ---------- Conversions ---------- */
+  function scalar(v: Value): Scalar {
+    if (!isRange(v)) return v;
+    if (v.w === 1 && v.h === 1) return v.vals[0][0];
+    throw new XlErr("VALUE", bi("Une plage entière ne peut pas être utilisée ici. Prenez une seule cellule, ou une fonction comme SOMME.", "A whole range can't be used here. Use a single cell, or a function such as SUM."));
+  }
+  function toNum(v: Scalar): number {
+    if (v === null) return 0;
+    if (typeof v === "number") return v;
+    if (typeof v === "boolean") return v ? 1 : 0;
+    const n = num(v);
+    if (n === null) throw new XlErr("VALUE", bi(`« ${v} » est du texte : on ne peut pas calculer avec.`, `"${v}" is text: it can't be used in a calculation.`));
+    return n;
+  }
+  /** Texte d'une valeur, sans séparateur de milliers (concaténation, saisie). */
+  function toStr(v: Scalar): string {
+    if (v === null) return "";
+    if (typeof v === "boolean") return v ? bi("VRAI", "TRUE") : bi("FAUX", "FALSE");
+    if (typeof v === "number") { const s = String(+v.toPrecision(15)); return fr ? s.replace(".", ",") : s; }
+    return v;
+  }
+  function toBool(v: Scalar): boolean {
+    if (typeof v === "boolean") return v;
+    if (typeof v === "number") return v !== 0;
+    if (v === null) return false;
+    if (/^(VRAI|TRUE)$/i.test(v)) return true;
+    if (/^(FAUX|FALSE)$/i.test(v)) return false;
+    throw new XlErr("VALUE", bi(`« ${v} » n'est ni VRAI ni FAUX.`, `"${v}" is neither TRUE nor FALSE.`));
+  }
+  function cmpVals(a: Scalar, b: Scalar): number {
+    const rank = (v: Scalar) => (typeof v === "number" ? 0 : typeof v === "string" ? 1 : 2);
+    if (a === null) a = typeof b === "string" ? "" : typeof b === "boolean" ? false : 0;
+    if (b === null) b = typeof a === "string" ? "" : typeof a === "boolean" ? false : 0;
+    if (rank(a) !== rank(b)) return rank(a) - rank(b);
+    if (typeof a === "string") { const x = a.toLowerCase(), y = (b as string).toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; }
+    return a! < b! ? -1 : a! > b! ? 1 : 0;
+  }
+  function binop(op: string, a: Scalar, b: Scalar): Scalar {
+    switch (op) {
+      case "+": return toNum(a) + toNum(b);
+      case "-": return toNum(a) - toNum(b);
+      case "*": return toNum(a) * toNum(b);
+      case "/": { const d = toNum(b); if (d === 0) throw new XlErr("DIV0"); return toNum(a) / d; }
+      case "^": return Math.pow(toNum(a), toNum(b));
+      case "&": return toStr(a) + toStr(b);
+    }
+    const c = cmpVals(a, b);
+    return ({ "=": c === 0, "<>": c !== 0, "<": c < 0, ">": c > 0, "<=": c <= 0, ">=": c >= 0 } as Record<string, boolean>)[op];
+  }
+
+  /* ---------- Critères façon SOMME.SI : 1250, "Paris", ">1000", "<>Paris", "C*"… ---------- */
+  function wildcard(s: string): RegExp {
+    let re = "";
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === "~" && "*?~".includes(s[i + 1] ?? "")) { re += "\\" + s[++i]; continue; }
+      re += ch === "*" ? "[\\s\\S]*" : ch === "?" ? "[\\s\\S]" : ch.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+    }
+    return new RegExp("^" + re + "$", "i");
+  }
+  function critOf(v: Value): (x: Scalar) => boolean {
+    const c = scalar(v);
+    if (typeof c === "number") return (x) => typeof x === "number" && x === c;
+    if (typeof c === "boolean") return (x) => x === c;
+    const m = /^(<=|>=|<>|<|>|=)?([\s\S]*)$/.exec(c ?? "")!;
+    const op = m[1] || "=", rest = m[2], n = num(rest);
+    if (n !== null) {
+      const f = ({ "=": (x: number) => x === n, "<>": (x: number) => x !== n, "<": (x: number) => x < n, ">": (x: number) => x > n, "<=": (x: number) => x <= n, ">=": (x: number) => x >= n } as Record<string, (x: number) => boolean>)[op];
+      return (x) => (typeof x === "number" ? f(x) : op === "<>");
+    }
+    if (op === "=" || op === "<>") {
+      const re = rest === "" ? null : wildcard(rest);
+      const eq = (x: Scalar) => (re ? typeof x === "string" && re.test(x) : x === null || x === "");
+      return op === "=" ? eq : (x) => !eq(x);
+    }
+    const r = rest.toLowerCase();
+    const f = ({ "<": (a: string) => a < r, ">": (a: string) => a > r, "<=": (a: string) => a <= r, ">=": (a: string) => a >= r } as Record<string, (a: string) => boolean>)[op];
+    return (x) => typeof x === "string" && f(x.toLowerCase());
+  }
+
+  /* ---------- Fonctions disponibles ---------- */
+  let ctx: SheetCtx; // feuille de l'évaluation en cours (l'évaluation est synchrone)
+  function mkRange(c1: number, r1: number, c2: number, r2: number): RangeVal {
+    if ((c2 - c1 + 1) * (r2 - r1 + 1) > 10000) throw new XlErr("VALUE", bi("Cette plage est trop grande pour le bac à sable.", "This range is too large for the sandbox."));
+    const vals: Scalar[][] = [];
+    for (let r = r1; r <= r2; r++) { const row: Scalar[] = []; for (let c = c1; c <= c2; c++) row.push(ctx.get(c, r)); vals.push(row); }
+    return { range: true, c1, r1, c2, r2, w: c2 - c1 + 1, h: r2 - r1 + 1, vals };
+  }
+  function needRange(v: Value, label: string, pos: number): RangeVal {
+    if (isRange(v)) return v;
+    throw new XlErr("VALUE", bi(`L'argument ${pos} de ${label} doit être une plage de cellules, par exemple A2:A9.`, `Argument ${pos} of ${label} must be a cell range, e.g. A2:A9.`));
+  }
+  /* Comme Excel : la plage à additionner prend la forme de la plage testée, depuis son coin haut-gauche. */
+  const reshape = (S: RangeVal, R: RangeVal) => (S.w === R.w && S.h === R.h ? S : mkRange(S.c1, S.r1, S.c1 + R.w - 1, S.r1 + R.h - 1));
+  const optRange = (a: Value[], i: number, label: string, R: RangeVal) =>
+    a[i] !== undefined && a[i] !== null ? reshape(needRange(a[i], label, i + 1), R) : R;
+  function nums(args: Value[]): number[] {
+    const out: number[] = [];
+    for (const v of args) {
+      if (isRange(v)) v.vals.flat().forEach((x) => { if (typeof x === "number") out.push(x); });
+      else if (v !== null) out.push(toNum(v));
+    }
+    return out;
+  }
+  function bools(args: Value[]): boolean[] {
+    const out: boolean[] = [];
+    for (const v of args) {
+      if (isRange(v)) v.vals.flat().forEach((x) => { if (typeof x === "boolean") out.push(x); else if (typeof x === "number") out.push(x !== 0); });
+      else if (v !== null) out.push(toBool(v));
+    }
+    if (!out.length) throw new XlErr("VALUE");
+    return out;
+  }
+  const div0 = () => new XlErr("DIV0", bi("Aucune valeur à moyenner : la division se fait par zéro.", "No values to average: it divides by zero."));
+  const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
+  /** Pour SOMME.SI.ENS / NB.SI.ENS : (i, j) → toutes les paires plage + critère sont-elles vraies ? */
+  function ifsPairs(a: Value[], start: number, label: string) {
+    const pairs: { R: RangeVal; test: (x: Scalar) => boolean }[] = [];
+    for (let i = start; i < a.length; i += 2) pairs.push({ R: needRange(a[i], label, i + 1), test: critOf(a[i + 1]) });
+    const { w, h } = pairs[0].R;
+    if (pairs.some((q) => q.R.w !== w || q.R.h !== h)) throw new XlErr("VALUE", bi("Toutes les plages doivent avoir la même taille.", "Every range must be the same size."));
+    return { w, h, ok: (i: number, j: number) => pairs.every((q) => q.test(q.R.vals[i][j])) };
+  }
+  /** Valeurs de S (sur la forme de R) dont la cellule de R passe le test. */
+  function picked(R: RangeVal, S: RangeVal, test: (x: Scalar) => boolean): number[] {
+    const out: number[] = [];
+    R.vals.forEach((row, i) => row.forEach((x, j) => { const y = S.vals[i][j]; if (test(x) && typeof y === "number") out.push(y); }));
+    return out;
+  }
+
+  const FX: Record<string, FnImpl> = {
+    SUM: { min: 1, max: 255, f: (a) => sum(nums(a)) },
+    AVERAGE: { min: 1, max: 255, f: (a) => { const n = nums(a); if (!n.length) throw div0(); return sum(n) / n.length; } },
+    MIN: { min: 1, max: 255, f: (a) => { const n = nums(a); return n.length ? Math.min(...n) : 0; } },
+    MAX: { min: 1, max: 255, f: (a) => { const n = nums(a); return n.length ? Math.max(...n) : 0; } },
+    COUNT: { min: 1, max: 255, f: (a) => a.reduce<number>((k, v) => k + (isRange(v) ? v.vals.flat().filter((x) => typeof x === "number").length : typeof v === "number" || (typeof v === "string" && num(v) !== null) ? 1 : 0), 0) },
+    COUNTA: { min: 1, max: 255, f: (a) => a.reduce<number>((k, v) => k + (isRange(v) ? v.vals.flat().filter((x) => x !== null && x !== "").length : 1), 0) },
+    ROUND: { min: 2, max: 2, f: ([x, d]) => { const n = toNum(scalar(x)), f = 10 ** Math.trunc(toNum(scalar(d))); return Math.sign(n) * Math.round(Math.abs(n) * f + 1e-9) / f; } },
+    ABS: { min: 1, max: 1, f: ([x]) => Math.abs(toNum(scalar(x))) },
+    IF: { min: 1, max: 3, lazy: true, f: (n, E) => {
+      const pick = (k: number) => E(n[k]) ?? 0;
+      return toBool(scalar(E(n[0]))) ? (n.length > 1 ? pick(1) : true) : (n.length > 2 ? pick(2) : false);
+    } },
+    AND: { min: 1, max: 255, f: (a) => bools(a).every(Boolean) },
+    OR: { min: 1, max: 255, f: (a) => bools(a).some(Boolean) },
+    NOT: { min: 1, max: 1, f: ([x]) => !toBool(scalar(x)) },
+    IFERROR: { min: 2, max: 2, lazy: true, f: (n, E) => {
+      try { return E(n[0]); }
+      catch (e) { if (e instanceof XlErr && e.code !== "SOON") return E(n[1]) ?? 0; throw e; }
+    } },
+    SUMIF: { min: 2, max: 3, f: (a, label) => {
+      const R = needRange(a[0], label, 1);
+      return sum(picked(R, optRange(a, 2, label, R), critOf(a[1])));
+    } },
+    AVERAGEIF: { min: 2, max: 3, f: (a, label) => {
+      const R = needRange(a[0], label, 1), got = picked(R, optRange(a, 2, label, R), critOf(a[1]));
+      if (!got.length) throw div0();
+      return sum(got) / got.length;
+    } },
+    COUNTIF: { min: 2, max: 2, f: (a, label) => needRange(a[0], label, 1).vals.flat().filter(critOf(a[1])).length },
+    SUMIFS: { min: 3, max: 255, f: (a, label) => {
+      const S = needRange(a[0], label, 1);
+      if (a.length % 2 === 0) throw new SynErr(bi(`${label} attend des paires plage + critère après la plage à additionner.`, `${label} expects range + criterion pairs after the sum range.`));
+      const { ok } = ifsPairs(a, 1, label);
+      let s = 0;
+      S.vals.forEach((row, i) => row.forEach((y, j) => { if (typeof y === "number" && ok(i, j)) s += y; }));
+      return s;
+    } },
+    COUNTIFS: { min: 2, max: 254, f: (a, label) => {
+      if (a.length % 2 === 1) throw new SynErr(bi(`${label} attend des paires plage + critère.`, `${label} expects range + criterion pairs.`));
+      const { w, h, ok } = ifsPairs(a, 0, label);
+      let k = 0;
+      for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) if (ok(i, j)) k++;
+      return k;
+    } },
+  };
+
+  function argCountMsg(label: string, spec: FnImpl, k: number) {
+    if (spec.min === spec.max) return bi(`${label} attend ${spec.min} argument(s), et la formule en donne ${k}.`, `${label} expects ${spec.min} argument(s), and the formula gives ${k}.`);
+    if (k < spec.min) return bi(`${label} attend au moins ${spec.min} arguments, et la formule en donne ${k}.`, `${label} expects at least ${spec.min} arguments, and the formula gives ${k}.`);
+    return bi(`${label} accepte au plus ${spec.max} arguments, et la formule en donne ${k}.`, `${label} takes at most ${spec.max} arguments, and the formula gives ${k}.`);
+  }
+
+  /* ---------- Évaluation ---------- */
+  const circ = () => new XlErr("REF", bi("Référence circulaire : la formule utilise sa propre cellule.", "Circular reference: the formula uses its own cell."));
+  function E(n: Ast): Value {
+    switch (n.t) {
+      case "num": case "str": case "bool": return n.v;
+      case "empty": return null;
+      case "name": throw new XlErr("NAME", bi(`Excel ne connaît pas le nom « ${n.v} ». Si c'est du texte, mettez-le entre guillemets : "${n.v}".`, `Excel doesn't know the name "${n.v}". If it's text, put it in quotes: "${n.v}".`));
+      // Une référence simple est une plage 1×1, comme dans Excel : SOMME.SI(A2:A9;"x";C2) agrandit C2.
+      case "ref": if (ctx.isSelf(n.c, n.r, n.c, n.r)) throw circ(); return mkRange(n.c, n.r, n.c, n.r);
+      case "range": if (ctx.isSelf(n.c1, n.r1, n.c2, n.r2)) throw circ(); return mkRange(n.c1, n.r1, n.c2, n.r2);
+      case "neg": return -toNum(scalar(E(n.a)));
+      case "bin": return binop(n.op, scalar(E(n.a)), scalar(E(n.b)));
+      case "call": {
+        if (!n.en) throw new XlErr("NAME", unknownFnMsg(n.raw));
+        const label = fnLabel(n.en, n.raw), spec = FX[n.en];
+        if (!spec) throw new XlErr("SOON", bi(`${label} existe bien dans Excel, mais le bac à sable ne sait pas encore la calculer.`, `${label} does exist in Excel, but the sandbox can't compute it yet.`));
+        if (n.args.length < spec.min || n.args.length > spec.max) throw new SynErr(argCountMsg(label, spec, n.args.length));
+        return spec.lazy ? spec.f(n.args, E) : spec.f(n.args.map(E), label);
+      }
+    }
+  }
+
+  /** Analyse et calcule une formule sur une feuille. */
+  function run(src: string, sheet: SheetCtx): RunResult {
+    let ast: Ast | null;
+    try { ast = parse(src); }
+    catch (e) { if (e instanceof SynErr) return { kind: "syntax", msg: e.msg, incomplete: e.incomplete }; throw e; }
+    if (!ast) return { kind: "blank" };
+    ctx = sheet;
+    try {
+      let v = E(ast);
+      if (isRange(v)) {
+        if (v.w === 1 && v.h === 1) v = v.vals[0][0];
+        else throw new XlErr("VALUE", bi("La formule renvoie toute une plage. Entourez-la d'une fonction, par exemple SOMME(…).", "The formula returns a whole range. Wrap it in a function, e.g. SUM(…)."));
+      }
+      return { kind: "value", v: v ?? 0, ast };
+    } catch (e) {
+      if (e instanceof XlErr) return { kind: "error", err: e, ast };
+      if (e instanceof SynErr) return { kind: "syntax", msg: e.msg, incomplete: false };
+      throw e;
+    }
+  }
+
+  /* ---------- Affichage et saisie ---------- */
+  const nf = new Intl.NumberFormat(fr ? "fr-FR" : "en-US", { maximumFractionDigits: 10 });
+  /** Valeur telle qu'affichée dans une cellule (nombres groupés : 1 250). */
+  const fmt = (v: Scalar) => (v === null ? "" : typeof v === "number" ? nf.format(v) : typeof v === "boolean" ? toStr(v) : v);
+  /** Texte saisi dans une cellule → valeur. */
+  function parseCell(s: string): Scalar {
+    const n = num(s);
+    if (n !== null) return n;
+    const t = s.trim();
+    if (!t) return null;
+    if (/^(VRAI|TRUE)$/i.test(t)) return true;
+    if (/^(FAUX|FALSE)$/i.test(t)) return false;
+    return s;
+  }
+
+  return {
+    lang, run, parse, fnLookup, fnLabel, fmt, parseCell,
+    /** Texte à mettre dans une cellule en cours d'édition (sans séparateur de milliers). */
+    toInputText: (v: Scalar) => (typeof v === "number" ? toStr(v) : fmt(v)),
+    errLabel: (code: ErrCode) => ERR_LABEL[code][fr ? 0 : 1],
+    errMsg: (e: XlErr) => e.msg || (ERR_DEFAULT[e.code]?.[fr ? 0 : 1] ?? ""),
+    /** Égalité de deux résultats, à l'arrondi près. */
+    same: (a: Scalar, b: Scalar) => a === b || (typeof a === "number" && typeof b === "number" && Math.abs(a - b) < 1e-9),
+  };
+}

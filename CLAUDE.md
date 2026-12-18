@@ -4,53 +4,35 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-MisterExcel ("L'atelier des fonctions Excel") is a bilingual (FR/EN) reference and learning app for Excel's 540 functions. It is a plain static site: `index.html`, `styles.css`, `data.js`, `playground.js`, `app.js`. No build step, no package manager, no framework, no test suite.
+MisterExcel ("L'atelier des fonctions Excel") is a bilingual (FR/EN) reference and learning app for Excel's 540 functions, with interactive sandboxes where learners type real formulas. Single-page app: Vite + React 19 + TypeScript + React Router 8 + Tailwind CSS v4 + Zustand. Deployed on Netlify (`netlify.toml`: builds `dist/`, rewrites every URL to `index.html`).
 
-## Running
+## Commands
 
-Open `index.html` directly in a browser, or serve the folder (e.g. `python3 -m http.server`) and open it. There is nothing to compile or lint. Verify changes by loading the page and checking the browser console.
+```sh
+npm run dev       # dev server
+npm run build     # tsc -b (type check) + vite build → dist/
+npm run preview   # serve dist/ locally
+npm test          # vitest run (formula engine tests)
+npx vitest run src/engine/engine.test.ts -t "séparateur"   # one file / one test by name
+npm run lint      # oxlint
+```
 
 ## Architecture
 
-Three classic `<script>` tags, loaded in order: `data.js` (global constants), `playground.js` (interactive sandbox), `app.js` (the app, which boots at the end of the file). `playground.js` loads before `app.js` so its functions exist at boot, which means it must only touch `app.js` globals (`lang`, `ENTRIES`, `BY_EN`, `esc`, `toast`) inside functions, never at top level. Everything lives in the global scope (no modules), and inline `onclick="..."` handlers in generated HTML call top-level functions like `openDetail`, `setCat`, `toggleFav`, `goPage`. Renaming any of those functions means updating the HTML template strings too.
-
-### Data (`data.js`)
-
-- `CATS`: category key → FR/EN label plus text and background colors. Category keys (`maths`, `logique`, `recherche`, ...) are used everywhere as lookup keys.
-- `BULK_RAW`: a template string with one function per line, pipe-separated: `cat|NOM_FR|EN_NAME|level(1-3)|descFR|descEN`. This is the source of truth for the 540 entries. The English name is the unique ID used in URLs, favorites, `CURATED`, `POP` and `PATHS`.
-- `CURATED`: hand-written rich sheets keyed by English name. Bilingual fields are stored as parallel arrays, FR first then EN:
-  - `d: [descFr, descEn]`
-  - `args: [[nameFr, nameEn, roleFr, roleEn, required?], ...]`
-  - `ex: [[titleFr, titleEn, formulaFr, formulaEn, explFr, explEn], ...]`
-  - `adv`: same shape as one `ex` item
-  - `tips` / `pit`: `[[fr, en], ...]`
-- `PLAYGROUNDS`: interactive sandboxes keyed by English name (only `SUMIF` so far). `rows` is the sheet from row 1 (text cells may be `[fr, en]`), `result` is the cell holding the learner's formula, and each challenge has `q`, `hint`, `sol` (`[fr, en]` formulas), `fn` (function the answer must use) and optional `bonus`. The expected answer is recomputed by evaluating `sol` on the current data, so learners can edit cells freely.
-- `PATHS`: guided learning paths, each with `f`: an ordered list of English function names. `PATHS[0]`'s first 5 drive the sidebar "daily" progress card.
-
-### App (`app.js`)
-
-- `ENTRIES` is built by parsing `BULK_RAW`; `BY_EN` indexes it by English name; each entry gets `cur` = its `CURATED` sheet or `null`.
-- Non-curated functions get generated content: `specFormula` builds an example formula (from the `SPEC` overrides, `NOARG`, or a per-category default argument), and `detailData` fills args/tips/pitfalls from the per-category `ARG_GEN`, `ADVICE` and `PIT` tables.
-- FR vs EN formula syntax: French formulas use `;` as argument separator and `,` as decimal separator; English uses `,` and `.`. `specFormula` converts between them, and curated examples store both versions explicitly. Keep this convention when adding formulas.
-- UI strings live in `UI.fr` / `UI.en`, read through `t(key)` (falls back to FR). Static markup in `index.html` uses `data-i18n="key"`, applied by `applyStatic()`.
-- State is module-level `let` variables (`lang`, `view`, `catFilter`, `levelFilter`, `query`, `sortBy`, `page`, `detailEn`). Views are `library | fav | paths | detail`; `renderMain()` re-renders sidebar pieces and the active view into `#viewRoot` via `innerHTML`. Filter/search/sort changes call `updateGrid()` only, so the search input keeps focus.
-- Persistence is `localStorage`: `mx_lang`, `mx_favs`, `mx_seen` (functions opened, which drives path progress). Routing uses `location.hash` (`#/`, `#/fav`, `#/paths`, `#/<EN_NAME>`) with `replaceState`.
-- Popularity sort uses the hardcoded `POP` list; everything else falls back to `BULK_RAW` order.
-- Always pass user-visible data through `esc()` when interpolating into HTML.
-
-### Sandbox (`playground.js`)
-
-- A small hand-written formula engine, no dependency: `pgLex` → `pgParse` (recursive descent to an AST) → `pgEval`. `pgRun(src, ctx)` returns `{kind: "blank" | "syntax" | "error" | "value"}`. Syntax problems throw `SynErr` (with `incomplete` when the formula is just unfinished), Excel errors throw `XlErr` with a code (`NAME`, `VALUE`, `DIV0`, `REF`, `SOON` for known-but-unimplemented functions) and a learner-friendly message.
-- Parsing follows the current `lang`: `;` and decimal `,` in FR, `,` and `.` in EN; using the other separator is a deliberate, explained error. Function names are accepted in both languages (`fnLookup`).
-- Implemented functions live in the `FX` table (`{min, max, f, lazy?}`); add entries there to support new playgrounds. Single-cell refs evaluate to 1×1 ranges, like Excel (so `SUMIF(A2:A9;"x";C2)` resizes `C2`). Criteria (`">1000"`, `"<>Paris"`, `"C*"`) are handled by `critOf`.
-- The formula bar is a transparent `<input>` over a `.pg-mirror` div that shows the same text colored. Both must keep identical font metrics (ligatures disabled) or the caret drifts. Referenced ranges get the same color in the bar and in the grid.
-- Progress is stored in `localStorage` `mx_practice` (`{EN_NAME: [solved challenge indexes]}`); a function is "practiced" when all non-bonus challenges are solved. Per-session state (current challenge, formula, edited cells) lives in `PG_STATE`.
-- UI strings for the sandbox are in `PG_UI` (read with `pt` / `ptf`), not in `UI`, because `UI` doesn't exist yet when `playground.js` loads.
+- `src/data/`: content only, typed by `src/data/types.ts`. Bilingual text is always a `Bi` tuple `[fr, en]`, read with `pick()` from `useT()`.
+  - `functions.ts`: `FUNCTIONS_RAW`, one function per line `cat|NOM_FR|EN_NAME|level|descFR|descEN`. The English name is the unique ID everywhere (URLs, favorites, `CURATED`, `PATHS`, `PLAYGROUNDS`, `POPULAR`).
+  - `curated.ts`: hand-written sheets (39). Functions without one get a sheet generated from `generic.ts` by `sheetOf()` in `src/lib/functions.ts`.
+  - `playgrounds.ts`: sandbox definitions (only `SUMIF` so far). The expected answer of a challenge is recomputed by running `solution` on the current sheet, so learners may edit cells freely.
+- `src/lib/functions.ts` builds `ENTRIES` / `BY_EN` and the formula helpers (`formulaOf`, `specFormula`). FR syntax uses `;` between arguments and `,` for decimals, EN uses `,` and `.`; `SPEC` examples are written with `;` and `.` and converted per language.
+- `src/engine/`: a hand-written Excel formula engine with no React dependency. `createEngine(lang)` (memoized per language) returns `run(src, sheet)` → `{kind: "blank" | "syntax" | "error" | "value"}`. The language sets the separators and the learner-facing messages; function names are accepted in both languages. `SynErr.incomplete` marks a formula that is just unfinished (shown as "…" while typing). Implemented functions live in the `FX` table inside `makeEngine`: add entries there before writing a playground for a new function. Single-cell refs evaluate to 1×1 ranges, like Excel. `highlight.ts` holds the tolerant helpers for the formula bar (range colors, argument under the caret, click-to-insert).
+- `src/playground/`: `Playground` (challenges, checking, progress), `FormulaBar` (a transparent `<input>` over a colored mirror div; both use the `.formula-text` class in `index.css` and must keep identical metrics or the caret drifts), `Sheet` (editable grid; while the formula bar is focused after `= ( ;` etc., clicking or dragging on cells inserts a reference). Per-visit state lives in the non-persisted `useSessions` store.
+- `src/store.ts`: `useApp` is persisted in localStorage under `misterexcel` (lang, favs, seen, solved challenges). A function counts as practiced when all its non-bonus challenges are solved (`playground/progress.ts`).
+- `src/i18n/`: `strings.ts` holds UI strings (`pg_*` keys are the sandbox's), `{x}` placeholders filled by `t(key, vars)`. Keep `fr` and `en` in sync: `en` is typed against `fr`'s keys.
+- Routing (`src/router.tsx`, paths in `src/lib/routes.ts`): `/`, `/fonctions/:en`, `/favoris`, `/parcours`. Library filters (`cat`, `level`, `q`, `sort`, `page`) live in the URL search params. `Layout` redirects the old static-site URLs (`#/SUMIF`, `#/fav`, `#/paths`) and handles Ctrl/⌘+K.
 
 ## Gotchas
 
-- Changing only the URL hash doesn't re-render: there is no `hashchange` listener, the hash is read once at boot.
-
-- The "540" count is hardcoded in several `UI` strings and in `index.html`'s `#navCount` default. Only `#navCount` is updated dynamically from `ENTRIES.length`; update the strings if the number of functions changes.
-- Any name referenced in `CURATED`, `POP`, `PATHS`, `PLAYGROUNDS`, `SPEC` or the hero (`openDetail('SUMIF')`) must exist as an English name in `BULK_RAW`, otherwise `BY_EN[k]` is undefined and rendering breaks (e.g. `renderPaths` dereferences it directly).
-- Content and code comments are written in French; keep UI copy bilingual and in sync between `fr` and `en`.
+- `setSearchParams` must keep `flushSync: true` (which needs `RouterProvider` from `react-router/dom`): without it, React Router applies URL updates in a transition and fast typing in the controlled search box loses characters.
+- Monospace text has ligatures disabled (`index.css`): JetBrains Mono would otherwise draw `>=` as `≥`, which learners can't type in Excel.
+- The "540" count appears in UI strings; update them if the function list changes.
+- Content and comments are written in French.

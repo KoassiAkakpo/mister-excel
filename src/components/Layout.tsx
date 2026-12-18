@@ -1,0 +1,51 @@
+import { useEffect } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router";
+import { BY_EN } from "../lib/functions";
+import { paths } from "../lib/routes";
+import { useApp, useUi } from "../store";
+import Sidebar from "./Sidebar";
+import Toast from "./Toast";
+import Topbar from "./Topbar";
+
+export default function Layout() {
+  const lang = useApp((s) => s.lang);
+  const requestSearchFocus = useUi((s) => s.requestSearchFocus);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [pathname]);
+
+  // Anciennes URL du site statique : #/SUMIF, #/fav, #/paths.
+  useEffect(() => {
+    const h = decodeURIComponent(window.location.hash.replace(/^#\/?/, ""));
+    if (!h) return;
+    if (h === "fav") navigate(paths.favorites, { replace: true });
+    else if (h === "paths") navigate(paths.learning, { replace: true });
+    else if (BY_EN[h]) navigate(paths.fn(h), { replace: true });
+  }, [navigate]);
+
+  // Ctrl/⌘ + K : aller à la recherche.
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
+        ev.preventDefault();
+        if (window.location.pathname !== paths.library) navigate(paths.library);
+        requestSearchFocus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [navigate, requestSearchFocus]);
+
+  return (
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <Sidebar />
+      <main className="min-w-0 flex-1 px-[18px] pb-14 md:px-10">
+        <Topbar />
+        <Outlet />
+      </main>
+      <Toast />
+    </div>
+  );
+}

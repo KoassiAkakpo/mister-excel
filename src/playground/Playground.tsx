@@ -1,0 +1,259 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
+import { CURATED } from "../data/curated";
+import type { FnEntry, PlaygroundDef } from "../data/types";
+import { astUses, createEngine, type Scalar, type SheetCtx } from "../engine/engine";
+import { canInsertRef, fnContext, tokenize } from "../engine/highlight";
+import { cellKey, parseArea, parseRef, type Cell } from "../engine/refs";
+import { useT } from "../i18n";
+import { BY_EN, nameIn } from "../lib/functions";
+import { useApp, useToast } from "../store";
+import FormulaBar, { type Caret } from "./FormulaBar";
+import { isPracticed } from "./progress";
+import { useSessions, type Feedback, type Session } from "./session";
+import Sheet, { type ResultView } from "./Sheet";
+
+const NO_SOLVED: number[] = [];
+
+export default function Playground({ e, def, ref }: { e: FnEntry; def: PlaygroundDef; ref?: Ref<HTMLElement> }) {
+  const { t, lang, pick } = useT();
+  const eng = createEngine(lang);
+  const fnName = nameIn(e, lang);
+  const solved = useApp((s) => s.solved[e.en] ?? NO_SOLVED);
+  const markSolved = useApp((s) => s.markSolved);
+  const toast = useToast((s) => s.show);
+
+  /* ---------- Session (défi en cours, formule, cellules modifiées) ---------- */
+  const stored = useSessions((s) => s.sessions[e.en]);
+  const patchStore = useSessions((s) => s.patch);
+  const s: Session = stored && stored.lang === lang ? stored : {
+    challenge: stored?.challenge ?? Math.max(0, def.challenges.findIndex((_, i) => !solved.includes(i))),
+    formula: "", edits: stored?.edits ?? {}, hint: false, feedback: null, lang,
+  };
+  const patch = (p: Partial<Session>) => patchStore(e.en, { ...s, ...p });
+  const ch = def.challenges[s.challenge];
+
+  /* ---------- Feuille ---------- */
+  const res = parseRef(def.result)!;
+  const cols = Math.max(res.c, ...def.rows.map((r) => r.length));
+  const rows = Math.max(res.r, def.rows.length);
+  const valueAt = useCallback((c: number, r: number): Scalar => {
+    const key = cellKey(c, r);
+    if (key in s.edits) return s.edits[key];
+    if (c === res.c && r === res.r - 1) return pick(def.resultLabel);
+    const v = def.rows[r - 1]?.[c - 1];
+    if (v === undefined || v === null) return null;
+    return Array.isArray(v) ? pick(v as readonly [string, string]) : (v as Scalar);
+  }, [s.edits, res.c, res.r, def, pick]);
+  const sheet: SheetCtx = useMemo(() => ({
+    get: (c, r) => (c === res.c && r === res.r ? null : valueAt(c, r)),
+    isSelf: (c1, r1, c2, r2) => res.c >= c1 && res.c <= c2 && res.r >= r1 && res.r <= r2,
+  }), [valueAt, res.c, res.r]);
+
+  /* ---------- Formule : calcul en direct, coloration, infobulle ---------- */
+  const out = useMemo(() => eng.run(s.formula, sheet), [eng, s.formula, sheet]);
+  const { tokens, refs } = useMemo(() => tokenize(s.formula), [s.formula]);
+  const highlights = useMemo(() => {
+    const map: Record<string, CSSProperties> = {};
+    for (const { key, color } of refs) {
+      const A = parseArea(key);
+      if (!A) continue;
+      for (let r = A.r1; r <= Math.min(A.r2, rows); r++) for (let c = A.c1; c <= Math.min(A.c2, cols); c++) {
+        const edges = [
+          r === A.r1 && `inset 0 2px 0 ${color}`, r === A.r2 && `inset 0 -2px 0 ${color}`,
+          c === A.c1 && `inset 2px 0 0 ${color}`, c === A.c2 && `inset -2px 0 0 ${color}`,
+        ].filter(Boolean);
+        map[cellKey(c, r)] = { boxShadow: edges.join(","), background: color + "14" };
+      }
+    }
+    return map;
+  }, [refs, rows, cols]);
+
+  const display: ResultView =
+    out.kind === "blank" ? { text: "", state: "ok" }
+    : out.kind === "value" ? { text: eng.fmt(out.v), state: "ok" }
+    : out.kind === "error" ? { text: eng.errLabel(out.err.code), state: "err", title: eng.errMsg(out.err) }
+    : out.incomplete ? { text: "…", state: "typing" }
+    : { text: "⚠", state: "err", title: out.msg };
+
+  const [caret, setCaret] = useState<Caret>({ pos: 0, focused: false });
+  const picking = caret.focused && canInsertRef(s.formula, caret.pos);
+  const ctx = caret.focused ? fnContext(s.formula, caret.pos, lang) : null;
+  const tipFn = ctx ? eng.fnLookup(ctx.name) : null;
+
+  /* ---------- Clic ou glisser sur la feuille : insère A2 ou A2:A9 dans la formule ---------- */
+  const inputRef = useRef<HTMLInputElement>(null);
+  const pendingCaret = useRef<number | null>(null);
+  const drag = useRef<{ a: Cell; at: number; tail: string } | null>(null);
+  const setFormula = (formula: string) => patch({ formula, feedback: null });
+  const insertRange = (b: Cell) => {
+    if (!drag.current) return;
+    const { a, at, tail } = drag.current;
+    const tl = cellKey(Math.min(a.c, b.c), Math.min(a.r, b.r)), br = cellKey(Math.max(a.c, b.c), Math.max(a.r, b.r));
+    const ref = tl === br ? tl : `${tl}:${br}`;
+    pendingCaret.current = at + ref.length;
+    setFormula(s.formula.slice(0, at) + ref + tail);
+  };
+  const onPickStart = (cell: Cell) => {
+    const input = inputRef.current!;
+    drag.current = { a: cell, at: input.selectionStart ?? s.formula.length, tail: s.formula.slice(input.selectionEnd ?? s.formula.length) };
+    insertRange(cell);
+  };
+  useEffect(() => {
+    const stop = () => { drag.current = null; };
+    window.addEventListener("mouseup", stop);
+    return () => window.removeEventListener("mouseup", stop);
+  }, []);
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (input && pendingCaret.current !== null) {
+      input.setSelectionRange(pendingCaret.current, pendingCaret.current);
+      setCaret({ pos: pendingCaret.current, focused: document.activeElement === input });
+      pendingCaret.current = null;
+    }
+  }, [s.formula]);
+
+  /* ---------- Défis ---------- */
+  const [win, setWin] = useState(0);
+  const say = (feedback: Feedback) => patch({ feedback });
+  const goChallenge = (i: number) => {
+    patch({ challenge: i, formula: "", feedback: null, hint: false });
+    inputRef.current?.focus();
+  };
+  const nextChallenge = () => {
+    const n = def.challenges.length;
+    for (let k = 1; k <= n; k++) { const i = (s.challenge + k) % n; if (!solved.includes(i)) return i; }
+    return (s.challenge + 1) % n;
+  };
+  const withUnit = (v: Scalar) => {
+    const txt = eng.fmt(v);
+    return !def.unit || typeof v !== "number" ? txt : lang === "fr" ? `${txt} ${def.unit}` : `${def.unit}${txt}`;
+  };
+
+  function verify() {
+    if (out.kind === "blank") return say({ type: "info", body: t("pg_empty") });
+    if (out.kind === "syntax") return say({ type: "err", title: t("pg_synTitle"), body: out.msg });
+    if (out.kind === "error") return say({ type: "err", title: t("pg_errTitle", { e: eng.errLabel(out.err.code) }), body: eng.errMsg(out.err) });
+    const expected = eng.run(pick(ch.solution), sheet);
+    if (expected.kind !== "value" || !eng.same(out.v, expected.v)) {
+      return say({ type: "warn", title: t("pg_wrongTitle"), body: t("pg_wrong", { v: withUnit(out.v) }) });
+    }
+    if (ch.mustUse && !astUses(out.ast, ch.mustUse)) {
+      return say({ type: "warn", title: t("pg_noFnTitle", { n: fnName }), body: t("pg_noFn", { n: fnName }) });
+    }
+    const wasPracticed = isPracticed(e.en, useApp.getState().solved);
+    markSolved(e.en, s.challenge);
+    const nowSolved = useApp.getState().solved;
+    setWin((w) => w + 1);
+    let body = t("pg_ok", { v: withUnit(out.v) });
+    const allDone = def.challenges.every((_, i) => (nowSolved[e.en] ?? []).includes(i));
+    if (!wasPracticed && isPracticed(e.en, nowSolved)) {
+      body += " " + t("pg_allDone", { n: fnName });
+      if (!allDone) body += " " + t("pg_bonusLeft");
+      toast(t("pg_toastDone", { n: fnName }));
+    }
+    say({ type: "ok", title: t("pg_okTitle"), body, next: !allDone });
+  }
+  const showSolution = () => {
+    const sol = pick(ch.solution);
+    pendingCaret.current = sol.length;
+    patch({ formula: sol, feedback: { type: "info", title: t("pg_solTitle"), body: t("pg_solShown") } });
+    inputRef.current?.focus();
+  };
+
+  const nonBonus = def.challenges.filter((c) => !c.bonus).length;
+  const fbStyle = { ok: "border-[#BFE0CD] bg-mint text-forest", warn: "border-[#F0D9A8] bg-[#FBF0DC] text-[#7A3E06]", err: "border-[#F5C2C0] bg-[#FDECEC] text-[#8A1C14]", info: "border-line bg-hover text-soft" };
+  const btn = "inline-flex items-center gap-2 rounded-[10px] border px-4 py-2.5 text-[13.5px] font-bold transition";
+  const btnMain = `${btn} border-brand bg-brand text-white hover:bg-brand-deep`;
+  const btnAlt = `${btn} border-line bg-white hover:border-[#BFD3C4] hover:text-brand`;
+
+  return (
+    <section id="playground" ref={ref} className="mb-[18px] scroll-mt-6 rounded-card border border-[#CBE3CE] bg-linear-to-b from-[#FBFDF9] to-white px-7 py-[26px] shadow-card">
+      <div className="mb-1.5 text-[11px] font-extrabold tracking-[.12em] text-brand">{t("pg_eyebrow")}</div>
+      <h3 className="mb-1.5 text-[19px] font-extrabold tracking-[-.01em]">{t("pg_title", { n: fnName })}</h3>
+      <p className="mb-[18px] max-w-[680px] text-sm leading-relaxed text-muted">{t("pg_sub")}</p>
+
+      <div className="mb-4 rounded-xl bg-forest-gradient px-5 py-4 text-white">
+        <div className="mb-3 flex gap-[7px]">
+          {def.challenges.map((c, i) => {
+            const done = solved.includes(i);
+            return (
+              <button key={i} onClick={() => goChallenge(i)} aria-current={i === s.challenge ? "step" : undefined}
+                title={c.bonus ? t("pg_bonus") : t("pg_step", { i: i + 1, n: def.challenges.length })}
+                className={`flex size-7 items-center justify-center rounded-full text-xs font-extrabold transition ${
+                  done ? "bg-brand-ok text-white" : "bg-white/12 text-[#BFD8CC] hover:bg-white/25"} ${
+                  i === s.challenge ? "text-white shadow-[0_0_0_2px_var(--color-sun)]" : ""}`}>
+                {done ? "✓" : c.bonus ? "★" : i + 1}
+              </button>
+            );
+          })}
+        </div>
+        <div className="mb-[5px] flex items-center gap-2.5">
+          <span className="text-[11px] font-extrabold tracking-[.12em] text-sun uppercase">
+            {ch.bonus ? t("pg_bonus") : t("pg_step", { i: s.challenge + 1, n: nonBonus })}
+          </span>
+          {solved.includes(s.challenge) && <span className="rounded-full bg-brand-ok px-[9px] py-0.5 text-[11px] font-extrabold">✓ {t("pg_done")}</span>}
+        </div>
+        <p className="text-[16.5px] leading-[1.45] font-bold">{pick(ch.task)}</p>
+      </div>
+
+      <FormulaBar
+        value={s.formula} tokens={tokens} cellName={def.result} inputRef={inputRef}
+        label={t("pg_barLabel")} placeholder={t("pg_placeholder", { n: fnName })}
+        onChange={setFormula} onEnter={verify} onCaret={setCaret}
+      />
+
+      <div className="min-h-[52px] px-1 pt-[9px] pb-1.5 text-[13px] leading-normal text-muted">
+        {tipFn ? <ArgTip en={tipFn} label={eng.fnLabel(tipFn, ctx!.name)} arg={ctx!.arg} /> : <span className="block pt-1.5">{t("pg_tipIdle")}</span>}
+      </div>
+
+      <Sheet cols={cols} rows={rows} result={res} eng={eng} valueAt={valueAt}
+        onEdit={(key, text) => patch({ edits: { ...s.edits, [key]: eng.parseCell(text) } })}
+        display={display} highlights={highlights} picking={picking} win={win}
+        onPickStart={onPickStart} onPickMove={(cell) => insertRange(cell)} />
+
+      {s.hint && <div className="mb-3 rounded-[10px] bg-[#E4EDFD] px-4 py-3 text-sm leading-[1.55] text-[#1E3A8A]"><b>💡</b> {pick(ch.hint)}</div>}
+
+      {s.feedback && (
+        <div role="status" className={`mb-3 rounded-[10px] border px-4 py-3.5 text-sm leading-[1.55] ${fbStyle[s.feedback.type]}`}>
+          {s.feedback.title && <b className="mb-[3px] block text-[14.5px]">{s.feedback.title}</b>}
+          {s.feedback.body}
+          {s.feedback.next && <div><button onClick={() => goChallenge(nextChallenge())} className={`${btnMain} mt-3`}>{t("pg_next")} →</button></div>}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2.5">
+        <button onClick={verify} className={btnMain}>
+          {t("pg_check")} <span className="rounded-md bg-white/20 px-[7px] py-0.5 text-[11px]">↵ {t("pg_enter")}</span>
+        </button>
+        <button onClick={() => patch({ hint: !s.hint })} className={btnAlt}>💡 {s.hint ? t("pg_hideHint") : t("pg_hint")}</button>
+        <button onClick={showSolution} className={btnAlt}>{t("pg_solution")}</button>
+        <button onClick={() => { patch({ edits: {} }); toast(t("pg_dataReset")); }}
+          className={`${btn} ml-auto border-transparent text-muted hover:text-brand`}>↺ {t("pg_resetData")}</button>
+      </div>
+    </section>
+  );
+}
+
+/** Infobulle de syntaxe : SOMME.SI(plage; **critère**; [somme_plage]) + rôle de l'argument en cours. */
+function ArgTip({ en, label, arg }: { en: string; label: string; arg: number }) {
+  const { lang, pick } = useT();
+  const args = CURATED[en]?.args;
+  if (!args) {
+    return (<>
+      <div className="font-mono text-[13.5px] text-ink">{label}(…)</div>
+      <div>{pick(BY_EN[en].desc)}</div>
+    </>);
+  }
+  const cur = Math.min(arg, args.length - 1), sep = lang === "fr" ? "; " : ", ";
+  return (<>
+    <div className="font-mono text-[13.5px] text-ink">
+      {label}(
+      {args.map((a, i) => {
+        const n = a.required ? pick(a.name) : `[${pick(a.name)}]`;
+        return <span key={i}>{i > 0 && sep}{i === cur ? <b className="text-brand underline underline-offset-[3px]">{n}</b> : n}</span>;
+      })}
+      )
+    </div>
+    <div><b className="text-ink">{pick(args[cur].name)}</b> · {pick(args[cur].role)}</div>
+  </>);
+}
