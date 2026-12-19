@@ -170,6 +170,16 @@ export default function Playground({ e, def, ref, practicedLink }: {
     }
     const expected = eng.run(pick(ch.solution), sheet);
     if (expected.kind !== "value" || !eng.same(out.v, expected.v)) {
+      // Un nombre resté en texte (« 0142 » au lieu de 142) : GAUCHE, STXT… renvoient du texte.
+      if (expected.kind === "value" && typeof expected.v === "number" && typeof out.v === "string") {
+        const n = eng.parseCell(out.v);
+        if (typeof n === "number" && eng.same(n, expected.v)) return say({ type: "warn", title: t("pg_textNumTitle"), body: t("pg_textNum", { got: withUnit(out.v) }) });
+      }
+      // Des espaces insécables invisibles : le texte a l'air juste à l'écran.
+      if (expected.kind === "value" && typeof expected.v === "string" && typeof out.v === "string" && out.v.includes("\u00A0")
+        && out.v.replace(/\u00A0/g, " ").replace(/ +/g, " ").trim() === expected.v) {
+        return say({ type: "warn", title: t("pg_nbspTitle"), body: t("pg_nbsp", { want: withUnit(expected.v) }) });
+      }
       if (expected.kind === "value" && typeof out.v === "string" && loose(out.v) === loose(expected.v)) {
         return say({ type: "warn", title: t("pg_closeTitle"), body: t("pg_close", { want: withUnit(expected.v), got: withUnit(out.v) }) });
       }

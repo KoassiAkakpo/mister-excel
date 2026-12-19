@@ -55,6 +55,11 @@ describe("résultats attendus", () => {
   it("NB.SI.ENS", () => expect(sol("COUNTIFS")).toEqual([3, 5, 4, 6, 3]));
   it("MOYENNE.SI", () => expect(sol("AVERAGEIF")).toEqual([12, 13.6, 12, "Aucune note"]));
   it("SIERREUR", () => expect(sol("IFERROR")).toEqual([0, "À fixer", 1500, 1.25]));
+  it("SUPPRESPACE", () => expect(sol("TRIM")).toEqual(["Awa Diop", 3, "À nettoyer", "Cheikh Ba"]));
+  it("NOMPROPRE", () => expect(sol("PROPER")).toEqual(["Aminata", "Aminata Diop", "Aminata DIOP", "Fatou Sall"]));
+  it("GAUCHE", () => expect(sol("LEFT")).toEqual(["DKR", "0142", "DKR", 142]));
+  it("STXT", () => expect(sol("MID")).toEqual(["DKR", "exemple.sn", "diop", "diop"]));
+  it("SUBSTITUE", () => expect(sol("SUBSTITUTE")).toEqual(["771234567", "+221 76 555 12 34", 3, 1250]));
 });
 
 describe("les contrôles attrapent les conditions fausses qui tombent juste", () => {
@@ -127,6 +132,26 @@ describe("les contrôles de NB.SI.ENS, MOYENNE.SI et SIERREUR", () => {
     expect(passes("IFERROR", 2, '=SIERREUR(RECHERCHEV("Fatou";A2:C7;2;FAUX);"Inconnu")')).toBe(false));
   it("SI.NON.DISP n'attrape pas le #DIV/0! de l'objectif manquant", () =>
     expect(passes("IFERROR", 3, "=SI.NON.DISP(RECHERCHEV(E2;A2:C7;2;FAUX)/RECHERCHEV(E2;A2:C7;3;FAUX);0)")).toBe(false));
+});
+
+describe("les contrôles des fonctions de texte", () => {
+  const passes = (en: string, i: number, f: string) => {
+    const ch = PLAYGROUNDS[en].challenges[i];
+    return [{}, ...(ch.probes ?? [])].every((o) => value(en, f, "fr", o) === value(en, ch.solution[0], "fr", o));
+  };
+  it("le nom propre écrit en dur", () => expect(passes("TRIM", 0, '=SUPPRESPACE("Awa Diop")')).toBe(false));
+  it("SUPPRESPACE seul laisse les espaces insécables", () => {
+    expect(value("TRIM", "=SUPPRESPACE(A5)", "fr")).toBe("Cheikh\u00A0\u00A0Ba");
+    expect(passes("TRIM", 3, "=SUPPRESPACE(A5)")).toBe(false);
+  });
+  it("GAUCHE(A2;3) casse sur un préfixe de 2 lettres", () => expect(passes("LEFT", 2, "=GAUCHE(A2;3)")).toBe(false));
+  it("STXT à position fixe casse sur un autre e-mail", () => expect(passes("MID", 2, "=STXT(B2;5;4)")).toBe(false));
+  it("TEXTE.APRES seul ne s'arrête pas au @", () => expect(passes("MID", 3, '=TEXTE.APRES(B2;".")')).toBe(false));
+  it("compter les espaces : un nombre écrit en dur", () => expect(passes("SUBSTITUTE", 2, "=3+0*NBCAR(SUBSTITUE(A2;\" \";\"\"))")).toBe(false));
+  it("NOMPROPRE garde l'apostrophe et le tiret", () => {
+    expect(value("PROPER", '=NOMPROPRE(B5)', "fr")).toBe("N'Diaye");
+    expect(value("PROPER", '=NOMPROPRE(A3)', "fr")).toBe("Jean-Pierre");
+  });
 });
 
 describe("liste des bacs à sable", () => {

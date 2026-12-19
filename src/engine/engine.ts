@@ -544,6 +544,135 @@ function makeEngine(lang: Lang) {
     ISNA: isFn((v) => v instanceof XlErr && v.code === "NA"),
   });
 
+  /* ---------- Texte (GAUCHE, STXT, SUPPRESPACE, SUBSTITUE…) ---------- */
+  const str = (v: Value) => toStr(scalar(v));
+  /** Argument entier facultatif (nombre de caractères, position…), avec sa valeur par défaut. */
+  const intArg = (v: Value | undefined, d: number) => (v === undefined || v === null ? d : Math.trunc(toNum(scalar(v))));
+  const MAX_TEXT = 32767;
+  function textOut(s: string): string {
+    if (s.length > MAX_TEXT) throw new XlErr("VALUE", bi("Le texte obtenu dépasse 32 767 caractères, la limite d'une cellule.", "The resulting text is over 32,767 characters, a cell's limit."));
+    return s;
+  }
+  function needCount(n: number, label: string, what: Bi): number {
+    if (n < 0) throw new XlErr("VALUE", bi(`${label} : ${what[0]} ne peut pas être négatif.`, `${label}: ${what[1]} can't be negative.`));
+    return n;
+  }
+  type Bi = [string, string];
+  const NB_CHARS: Bi = ["le nombre de caractères", "the number of characters"];
+  /** Position de départ (1 = premier caractère), comme STXT ou TROUVE. */
+  function needStart(n: number, label: string): number {
+    if (n < 1) throw new XlErr("VALUE", bi(`${label} : la position de départ commence à 1, le premier caractère.`, `${label}: the start position begins at 1, the first character.`));
+    return n;
+  }
+  const notInText = (what: string, where: string, label: string) => new XlErr("VALUE", bi(
+    `${label} ne trouve pas « ${what} » dans « ${where} ». Entourez la formule de SIERREUR si ce cas peut arriver.`,
+    `${label} can't find "${what}" in "${where}". Wrap the formula in IFERROR if that can happen.`));
+  /** Tous les textes d'une liste d'arguments, plages comprises (CONCAT, JOINDRE.TEXTE). */
+  const texts = (args: Value[]) => args.flatMap((v) => (isRange(v) ? v.vals.flat().map(toStr) : [toStr(v)]));
+  /** Position (0-based) de la n-ième occurrence de d dans t ; n négatif = depuis la fin. -1 si absente. */
+  function nthIndex(t: string, d: string, n: number, ci: boolean): number {
+    const T = ci ? t.toLowerCase() : t, D = ci ? d.toLowerCase() : d;
+    const all: number[] = [];
+    for (let i = T.indexOf(D); i >= 0; i = T.indexOf(D, i + Math.max(D.length, 1))) all.push(i);
+    const k = n > 0 ? n - 1 : all.length + n;
+    return all[k] ?? -1;
+  }
+  function beforeAfter(after: boolean) {
+    return { min: 2, max: 6, f: (a: Value[], label: string) => {
+      const t = str(a[0]), d = str(a[1]), n = intArg(a[2], 1), ci = intArg(a[3], 0) === 1;
+      if (n === 0) throw new XlErr("VALUE", bi(`${label} : le numéro d'occurrence ne peut pas valoir 0.`, `${label}: the instance number can't be 0.`));
+      const i = nthIndex(t, d, n, ci);
+      if (i < 0) {
+        if (a[5] !== undefined) return scalar(a[5]);
+        throw new XlErr("NA", bi(`${label} ne trouve pas « ${d} » dans « ${t} ».`, `${label} can't find "${d}" in "${t}".`));
+      }
+      return after ? t.slice(i + d.length) : t.slice(0, i);
+    } };
+  }
+  Object.assign(FX, {
+    LEFT: { min: 1, max: 2, f: (a: Value[], label: string) => str(a[0]).slice(0, needCount(intArg(a[1], 1), label, NB_CHARS)) },
+    RIGHT: { min: 1, max: 2, f: (a: Value[], label: string) => {
+      const t = str(a[0]), n = needCount(intArg(a[1], 1), label, NB_CHARS);
+      return n === 0 ? "" : t.slice(-n);
+    } },
+    MID: { min: 3, max: 3, f: (a: Value[], label: string) => {
+      const t = str(a[0]), s0 = needStart(intArg(a[1], 1), label), n = needCount(intArg(a[2], 0), label, NB_CHARS);
+      return t.slice(s0 - 1, s0 - 1 + n);
+    } },
+    LEN: { min: 1, max: 1, f: (a: Value[]) => str(a[0]).length },
+    FIND: { min: 2, max: 3, f: (a: Value[], label: string) => {
+      const what = str(a[0]), t = str(a[1]), s0 = needStart(intArg(a[2], 1), label);
+      if (s0 > t.length + 1) throw notInText(what, t, label);
+      const i = t.indexOf(what, s0 - 1);
+      if (i < 0) throw notInText(what, t, label);
+      return i + 1;
+    } },
+    SEARCH: { min: 2, max: 3, f: (a: Value[], label: string) => {
+      const what = str(a[0]), t = str(a[1]), s0 = needStart(intArg(a[2], 1), label);
+      if (s0 > t.length + 1) throw notInText(what, t, label);
+      if (what === "") return s0;
+      // Jokers * et ? comme dans NB.SI ; la recherche ignore les majuscules.
+      const re = new RegExp(wildcard(what).source.slice(1, -1), "i");
+      const m = re.exec(t.slice(s0 - 1));
+      if (!m) throw notInText(what, t, label);
+      return s0 + m.index;
+    } },
+    // Comme Excel : seule l'espace ordinaire compte, pas l'espace insécable (caractère 160).
+    TRIM: { min: 1, max: 1, f: (a: Value[]) => str(a[0]).replace(/^ +| +$/g, "").replace(/ {2,}/g, " ") },
+    // Retire les caractères de contrôle (codes 0 à 31), dont les sauts de ligne.
+    CLEAN: { min: 1, max: 1, f: (a: Value[]) => [...str(a[0])].filter((c) => c.charCodeAt(0) >= 32).join("") },
+    UPPER: { min: 1, max: 1, f: (a: Value[]) => str(a[0]).toUpperCase() },
+    LOWER: { min: 1, max: 1, f: (a: Value[]) => str(a[0]).toLowerCase() },
+    // Majuscule après tout ce qui n'est pas une lettre (espace, tiret, apostrophe, chiffre), comme Excel.
+    PROPER: { min: 1, max: 1, f: (a: Value[]) => str(a[0]).toLowerCase().replace(/(^|[^\p{L}])(\p{L})/gu, (_, p: string, l: string) => p + l.toUpperCase()) },
+    SUBSTITUTE: { min: 3, max: 4, f: (a: Value[], label: string) => {
+      const t = str(a[0]), old = str(a[1]), rep = str(a[2]);
+      if (old === "") return t;
+      if (a[3] === undefined) return textOut(t.split(old).join(rep));
+      const n = intArg(a[3], 1);
+      if (n < 1) throw new XlErr("VALUE", bi(`${label} : le numéro d'occurrence commence à 1.`, `${label}: the instance number starts at 1.`));
+      const i = nthIndex(t, old, n, false);
+      return i < 0 ? t : textOut(t.slice(0, i) + rep + t.slice(i + old.length));
+    } },
+    REPLACE: { min: 4, max: 4, f: (a: Value[], label: string) => {
+      const t = str(a[0]), s0 = needStart(intArg(a[1], 1), label), n = needCount(intArg(a[2], 0), label, NB_CHARS);
+      return textOut(t.slice(0, s0 - 1) + str(a[3]) + t.slice(s0 - 1 + n));
+    } },
+    REPT: { min: 2, max: 2, f: (a: Value[], label: string) => {
+      const n = needCount(intArg(a[1], 0), label, ["le nombre de répétitions", "the number of repeats"]);
+      const t = str(a[0]);
+      if (t.length * n > MAX_TEXT) return textOut(t.padEnd(MAX_TEXT + 1));
+      return t.repeat(n);
+    } },
+    EXACT: { min: 2, max: 2, f: (a: Value[]) => str(a[0]) === str(a[1]) },
+    CONCAT: { min: 1, max: 253, f: (a: Value[]) => textOut(texts(a).join("")) },
+    CONCATENATE: { min: 1, max: 255, f: (a: Value[]) => textOut(a.map(str).join("")) },
+    TEXTJOIN: { min: 3, max: 252, f: (a: Value[]) => {
+      const d = str(a[0]), skip = toBool(scalar(a[1]));
+      return textOut(texts(a.slice(2)).filter((x) => !skip || x !== "").join(d));
+    } },
+    VALUE: { min: 1, max: 1, f: (a: Value[]) => {
+      const v = scalar(a[0]);
+      if (typeof v === "number") return v;
+      const n = num(toStr(v).trim());
+      if (n === null) throw new XlErr("VALUE", bi(`« ${toStr(v)} » ne se lit pas comme un nombre.`, `"${toStr(v)}" can't be read as a number.`));
+      return n;
+    } },
+    // CAR(160) : l'espace insécable des données copiées depuis le web.
+    CHAR: { min: 1, max: 1, f: (a: Value[], label: string) => {
+      const n = intArg(a[0], 0);
+      if (n < 1 || n > 255) throw new XlErr("VALUE", bi(`${label} attend un code entre 1 et 255.`, `${label} expects a code between 1 and 255.`));
+      return String.fromCharCode(n);
+    } },
+    CODE: { min: 1, max: 1, f: (a: Value[], label: string) => {
+      const t = str(a[0]);
+      if (t === "") throw new XlErr("VALUE", bi(`${label} : le texte est vide.`, `${label}: the text is empty.`));
+      return t.charCodeAt(0);
+    } },
+    TEXTBEFORE: beforeAfter(false),
+    TEXTAFTER: beforeAfter(true),
+  } satisfies Record<string, FnImpl>);
+
   /* ---------- Recherche (RECHERCHEV, RECHERCHEX, EQUIV) ---------- */
   const areaName = (R: RangeVal) => (R.w === 1 && R.h === 1 ? cellKey(R.c1, R.r1) : `${cellKey(R.c1, R.r1)}:${cellKey(R.c2, R.r2)}`);
   /** Égalité de recherche : sans tenir compte des majuscules ; jokers * et ? si demandé. */

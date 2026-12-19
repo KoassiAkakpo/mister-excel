@@ -973,6 +973,89 @@ export const CURATED: Record<string, FnSheet> = {
       ["FIN.MOIS(31/01;1) donne le 28/29 février : normal, pas un bug.", "EOMONTH(31 Jan,1) gives 28/29 Feb: correct, not a bug."]
     ]
   },
+  TRIM: {
+    desc: ["Retire les espaces en trop : au début, à la fin, et les espaces en double entre les mots.", "Removes extra spaces: at the start, at the end, and double spaces between words."],
+    args: [
+      {
+        name: ["texte", "text"],
+        role: ["Texte ou cellule à nettoyer.", "Text or cell to clean."],
+        required: true
+      }
+    ],
+    examples: [
+      {
+        title: ["Nettoyer une colonne de noms", "Cleaning a column of names"],
+        formula: ["=SUPPRESPACE(A2)", "=TRIM(A2)"],
+        explanation: ["Les espaces du début et de la fin disparaissent, et les espaces en double deviennent une seule. La formule est recopiée vers le bas.", "The spaces at the start and end disappear, and double spaces become a single one. The formula is copied down."]
+      },
+      {
+        title: ["Repérer les saisies à nettoyer", "Spotting entries that need cleaning"],
+        formula: ["=SI(A2=SUPPRESPACE(A2);\"OK\";\"À nettoyer\")", "=IF(A2=TRIM(A2),\"OK\",\"Needs cleaning\")"],
+        explanation: ["Une saisie est propre si SUPPRESPACE n'y change rien. Pratique pour savoir quelles lignes corriger à la source.", "An entry is clean if TRIM changes nothing. Handy to know which rows to fix at the source."]
+      }
+    ],
+    advanced: {
+      title: ["Les espaces insécables du web", "Non-breaking spaces from the web"],
+      formula: ["=SUPPRESPACE(SUBSTITUE(A2;CAR(160);\" \"))", "=TRIM(SUBSTITUTE(A2,CHAR(160),\" \"))"],
+      explanation: ["Un texte copié depuis une page web contient souvent des espaces insécables (CAR(160)), que SUPPRESPACE ignore. SUBSTITUE les change d'abord en espaces ordinaires.", "Text copied from a web page often contains non-breaking spaces (CHAR(160)), which TRIM ignores. SUBSTITUTE first turns them into ordinary spaces."]
+    },
+    tips: [
+      ["Pour comparer ou rechercher des noms saisis à la main, nettoyez-les d'abord : « Dakar » et « Dakar » (avec une espace à la fin) sont différents pour RECHERCHEV.", "Before comparing or looking up names typed by hand, clean them: \"Dakar\" and \"Dakar \" (with a trailing space) are different for VLOOKUP."],
+      ["Une fois la colonne nettoyée, copiez-la et collez-la en valeurs pour remplacer les données d'origine.", "Once the column is clean, copy it and paste it as values to replace the original data."]
+    ],
+    pitfalls: [
+      ["SUPPRESPACE ne retire que l'espace ordinaire, pas l'espace insécable (CAR(160)) ni les sauts de ligne : pour ceux-là, voir SUBSTITUE et EPURAGE.", "TRIM only removes the ordinary space, not the non-breaking space (CHAR(160)) or line breaks: for those, see SUBSTITUTE and CLEAN."],
+      ["En français, la fonction s'appelle SUPPRESPACE : TRIM est le nom français d'une fonction financière (MIRR) !", "In French, the function is called SUPPRESPACE: TRIM is the French name of a financial function (MIRR)!"]
+    ]
+  },
+  SUBSTITUTE: {
+    desc: ["Remplace un morceau de texte par un autre, partout où il apparaît (ou seulement à la n-ième fois).", "Replaces a piece of text with another, everywhere it appears (or only the nth time)."],
+    args: [
+      {
+        name: ["texte", "text"],
+        role: ["Texte ou cellule à modifier.", "Text or cell to change."],
+        required: true
+      },
+      {
+        name: ["ancien_texte", "old_text"],
+        role: ["Morceau à remplacer (les majuscules comptent).", "Piece to replace (case matters)."],
+        required: true
+      },
+      {
+        name: ["nouveau_texte", "new_text"],
+        role: ["Texte qui le remplace. \"\" pour simplement le retirer.", "Text that replaces it. \"\" to simply remove it."],
+        required: true
+      },
+      {
+        name: ["no_position", "instance_num"],
+        role: ["Quelle occurrence remplacer (sinon, toutes).", "Which occurrence to replace (otherwise, all of them)."]
+      }
+    ],
+    examples: [
+      {
+        title: ["Uniformiser des numéros", "Making phone numbers consistent"],
+        formula: ["=SUBSTITUE(A2;\"-\";\" \")", "=SUBSTITUTE(A2,\"-\",\" \")"],
+        explanation: ["Chaque tiret devient une espace, pour que tous les numéros aient la même forme. La formule est recopiée vers le bas.", "Each dash becomes a space, so every number has the same shape. The formula is copied down."]
+      },
+      {
+        title: ["Du texte au nombre", "From text to number"],
+        formula: ["=CNUM(SUBSTITUE(A2;\" FCFA\";\"\"))", "=VALUE(SUBSTITUTE(A2,\" FCFA\",\"\"))"],
+        explanation: ["« 1250 FCFA » est du texte : impossible de l'additionner. SUBSTITUE retire l'unité, puis CNUM transforme le reste en vrai nombre.", "\"1250 FCFA\" is text: it can't be added up. SUBSTITUTE removes the unit, then VALUE turns the rest into a real number."]
+      }
+    ],
+    advanced: {
+      title: ["Compter les occurrences", "Counting occurrences"],
+      formula: ["=NBCAR(A2)-NBCAR(SUBSTITUE(A2;\";\";\"\"))+1", "=LEN(A2)-LEN(SUBSTITUTE(A2,\";\",\"\"))+1"],
+      explanation: ["Combien d'adresses dans la liste ? On retire les points-virgules, et la différence de longueur donne leur nombre. Il y a une adresse de plus que de séparateurs, d'où le +1.", "How many addresses are in the list? Remove the semicolons, and the difference in length gives their number. There's one more address than separators, hence the +1."]
+    },
+    tips: [
+      ["SUBSTITUE remplace un texte précis, où qu'il soit. Pour remplacer selon une position (du 3e au 5e caractère), c'est REMPLACER.", "SUBSTITUTE replaces a given text, wherever it is. To replace by position (from the 3rd to the 5th character), use REPLACE."],
+      ["Plusieurs remplacements ? Emboîtez-les : SUBSTITUE(SUBSTITUE(A2;\"-\";\" \");\".\";\" \").", "Several replacements? Nest them: SUBSTITUTE(SUBSTITUTE(A2,\"-\",\" \"),\".\",\" \")."]
+    ],
+    pitfalls: [
+      ["SUBSTITUE tient compte des majuscules : « Dakar » ne remplace pas « DAKAR ».", "SUBSTITUTE is case-sensitive: \"Dakar\" doesn't replace \"DAKAR\"."]
+    ]
+  },
   LEFT: {
     desc: ["Extrait les premiers caractères d'un texte.", "Extracts the first characters of a text."],
     args: [
@@ -1002,7 +1085,7 @@ export const CURATED: Record<string, FnSheet> = {
       ["GAUCHE sans 2e argument renvoie 1 caractère.", "LEFT without a 2nd argument returns 1 character."]
     ],
     pitfalls: [
-      ["Si le texte est plus court, LEFT renvoie le texte entier (pas d'erreur).", "If the text is shorter, LEFT returns all of it (no error)."]
+      ["Si le texte est plus court, GAUCHE renvoie le texte entier (pas d'erreur).", "If the text is shorter, LEFT returns all of it (no error)."]
     ]
   },
   MID: {

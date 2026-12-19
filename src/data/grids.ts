@@ -1101,6 +1101,88 @@ export const GRIDS: Record<string, ExampleGrid[]> = {
       }
     }
   ],
+  TRIM: [
+    {
+      rows: [
+        [["Nom saisi", "Name as typed"], ["Nom propre", "Clean name"]],
+        ["   Awa Diop"],
+        ["Moussa   Ndiaye ", "Moussa Ndiaye"],
+        [" Fatou  Sall", "Fatou Sall"],
+        ["Cheikh Ba", "Cheikh Ba"]
+      ],
+      at: "B2",
+      result: [
+        ["Awa Diop"]
+      ],
+      note: ["Les espaces en double aussi", "Double spaces too"],
+      noteAt: "C3"
+    },
+    {
+      rows: [
+        [["Nom saisi", "Name as typed"], ["Contrôle", "Check"]],
+        ["Awa Diop"],
+        ["Moussa   Ndiaye ", ["À nettoyer", "Needs cleaning"]],
+        ["Fatou Sall", "OK"],
+        [" Cheikh Ba", ["À nettoyer", "Needs cleaning"]]
+      ],
+      at: "B2",
+      result: [
+        ["OK"]
+      ]
+    },
+    {
+      rows: [
+        [["Copié du web", "Copied from the web"], ["Nom propre", "Clean name"]],
+        ["Awa\u00A0\u00A0Diop\u00A0"],
+        ["Moussa\u00A0Ndiaye", "Moussa Ndiaye"],
+        ["\u00A0Fatou Sall", "Fatou Sall"]
+      ],
+      at: "B2",
+      result: [
+        ["Awa Diop"]
+      ],
+      note: ["SUPPRESPACE seul ne suffit pas", "TRIM alone isn't enough"],
+      noteAt: "C3"
+    }
+  ],
+  SUBSTITUTE: [
+    {
+      rows: [
+        [["Téléphone", "Phone"], ["Uniformisé", "Consistent"]],
+        ["77-123-45-67"],
+        ["76-555-12-34", "76 555 12 34"],
+        ["70-987-65-43", "70 987 65 43"]
+      ],
+      at: "B2",
+      result: [
+        ["77 123 45 67"]
+      ]
+    },
+    {
+      rows: [
+        [["Montant saisi", "Amount as typed"], ["Montant", "Amount"]],
+        ["1250 FCFA"],
+        ["300 FCFA", 300],
+        ["15000 FCFA", 15000]
+      ],
+      at: "B2",
+      result: [
+        [1250]
+      ],
+      note: ["Un vrai nombre, aligné à droite", "A real number, right-aligned"],
+      noteAt: "C3"
+    },
+    {
+      rows: [
+        [["Liste d'adresses", "Address list"], ["Nombre", "Count"]],
+        ["awa@exemple.sn;moussa@mail.com;fatou@ecole.sn"]
+      ],
+      at: "B2",
+      result: [
+        [3]
+      ]
+    }
+  ],
   LEFT: [
     {
       rows: [

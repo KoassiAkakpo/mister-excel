@@ -547,5 +547,213 @@ export const PLAYGROUNDS: Record<string, PlaygroundDef> = {
         probes: [{ E2: "Ousmane" }, { E2: "Moussa" }, { E2: "Cheikh" }]
       }
     ]
+  },
+  TRIM: {
+    result: "C2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Nom saisi", "Name as typed"]],
+      ["   Awa Diop"],
+      ["Moussa   Ndiaye "],
+      ["Fatou  Sall"],
+      ["Cheikh\u00A0\u00A0Ba"]
+    ],
+    challenges: [
+      {
+        task: ["Le nom en A2 a des espaces en trop au début. Affichez-le propre.", "The name in A2 has extra spaces at the start. Show it clean."],
+        hint: ["SUPPRESPACE(A2) retire les espaces au début et à la fin, et réduit les espaces en double à une seule.", "TRIM(A2) removes the spaces at the start and end, and cuts double spaces down to one."],
+        solution: ["=SUPPRESPACE(A2)", "=TRIM(A2)"],
+        mustUse: "TRIM",
+        probes: [{ A2: "Ibrahima   Faye  " }]
+      },
+      {
+        task: ["Combien d'espaces en trop le nom en A3 contient-il ?", "How many extra spaces does the name in A3 contain?"],
+        hint: ["NBCAR compte les caractères. Comparez la longueur du nom tel quel et celle du nom nettoyé : NBCAR(A3)-NBCAR(SUPPRESPACE(A3)).", "LEN counts the characters. Compare the length of the name as it is and of the cleaned name: LEN(A3)-LEN(TRIM(A3))."],
+        solution: ["=NBCAR(A3)-NBCAR(SUPPRESPACE(A3))", "=LEN(A3)-LEN(TRIM(A3))"],
+        mustUse: ["TRIM", "LEN"],
+        probes: [{ A3: "  Awa Ba" }]
+      },
+      {
+        task: ["Le nom en A4 est-il propre ? Affichez « OK » ou « À nettoyer ».", "Is the name in A4 clean? Show \"OK\" or \"Needs cleaning\"."],
+        hint: ["Un nom est propre s'il ne change pas quand on le nettoie : SI(A4=SUPPRESPACE(A4);\"OK\";\"À nettoyer\").", "A name is clean if cleaning it changes nothing: IF(A4=TRIM(A4),\"OK\",\"Needs cleaning\")."],
+        solution: ["=SI(A4=SUPPRESPACE(A4);\"OK\";\"À nettoyer\")", "=IF(A4=TRIM(A4),\"OK\",\"Needs cleaning\")"],
+        mustUse: ["TRIM", "IF"],
+        probes: [{ A4: "Fatou Sall" }]
+      },
+      {
+        task: ["A5 vient d'une page web : SUPPRESPACE n'y change rien ! Ses espaces sont des espaces insécables (CAR(160)). Affichez « Cheikh Ba » propre.", "A5 comes from a web page: TRIM does nothing to it! Its spaces are non-breaking spaces (CHAR(160)). Show a clean \"Cheikh Ba\"."],
+        hint: ["SUPPRESPACE ne connaît que l'espace ordinaire. Remplacez d'abord les espaces insécables par des espaces ordinaires avec SUBSTITUE(A5;CAR(160);\" \"), puis nettoyez le résultat avec SUPPRESPACE.", "TRIM only knows the ordinary space. First replace the non-breaking spaces with ordinary ones using SUBSTITUTE(A5,CHAR(160),\" \"), then clean the result with TRIM."],
+        solution: ["=SUPPRESPACE(SUBSTITUE(A5;CAR(160);\" \"))", "=TRIM(SUBSTITUTE(A5,CHAR(160),\" \"))"],
+        mustUse: ["TRIM", "SUBSTITUTE"],
+        bonus: true,
+        probes: [{ A5: "Awa\u00A0\u00A0Diop\u00A0" }]
+      }
+    ]
+  },
+  PROPER: {
+    result: "D2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Prénom", "First name"], ["Nom", "Last name"]],
+      ["aminata", "DIOP"],
+      ["JEAN-PIERRE", "mendy"],
+      ["fatou ", "  sall"],
+      ["ibrahima", "N'DIAYE"]
+    ],
+    challenges: [
+      {
+        task: ["Mettez le prénom en A2 au bon format : une majuscule au début, le reste en minuscules.", "Put the first name in A2 in the right format: a capital letter first, the rest in lowercase."],
+        hint: ["NOMPROPRE(A2) met une majuscule au début de chaque mot et des minuscules partout ailleurs.", "PROPER(A2) capitalizes the start of each word and puts lowercase everywhere else."],
+        solution: ["=NOMPROPRE(A2)", "=PROPER(A2)"],
+        mustUse: "PROPER",
+        probes: [{ A2: "mOUSSA" }]
+      },
+      {
+        task: ["Réunissez le prénom et le nom de la ligne 2, au bon format : « Aminata Diop ».", "Put the first and last names of row 2 together, in the right format: \"Aminata Diop\"."],
+        hint: ["Collez les deux avec une espace au milieu, A2&\" \"&B2, puis passez le tout dans NOMPROPRE.", "Join the two with a space in between, A2&\" \"&B2, then run the whole thing through PROPER."],
+        solution: ["=NOMPROPRE(A2&\" \"&B2)", "=PROPER(A2&\" \"&B2)"],
+        mustUse: "PROPER",
+        probes: [{ A2: "JEAN-PIERRE", B2: "mendy" }]
+      },
+      {
+        task: ["Pour un badge : le prénom au bon format, puis le NOM en majuscules, « Aminata DIOP ».", "For a name badge: the first name in the right format, then the LAST NAME in capitals, \"Aminata DIOP\"."],
+        hint: ["Deux fonctions, une par morceau : NOMPROPRE(A2) pour le prénom, MAJUSCULE(B2) pour le nom, reliés par &\" \"&.", "Two functions, one per piece: PROPER(A2) for the first name, UPPER(B2) for the last name, joined with &\" \"&."],
+        solution: ["=NOMPROPRE(A2)&\" \"&MAJUSCULE(B2)", "=PROPER(A2)&\" \"&UPPER(B2)"],
+        mustUse: ["PROPER", "UPPER"],
+        probes: [{ B2: "ndiaye" }]
+      },
+      {
+        task: ["La ligne 4 a des espaces en trop. Affichez « Fatou Sall », propre et au bon format.", "Row 4 has extra spaces. Show \"Fatou Sall\", clean and in the right format."],
+        hint: ["Réunissez A4 et B4, retirez les espaces en trop avec SUPPRESPACE, puis appliquez NOMPROPRE.", "Join A4 and B4, remove the extra spaces with TRIM, then apply PROPER."],
+        solution: ["=NOMPROPRE(SUPPRESPACE(A4&\" \"&B4))", "=PROPER(TRIM(A4&\" \"&B4))"],
+        mustUse: ["PROPER", "TRIM"],
+        bonus: true,
+        probes: [{ A4: " awa ", B4: "BA" }]
+      }
+    ]
+  },
+  LEFT: {
+    result: "C2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Code dossier", "File code"]],
+      ["DKR-0142"],
+      ["THS-0087"],
+      ["ZIG-1203"],
+      ["SL-0310"]
+    ],
+    challenges: [
+      {
+        task: ["Les 3 premières lettres du code en A2 indiquent la ville. Affichez-les.", "The first 3 letters of the code in A2 give the city. Show them."],
+        hint: ["GAUCHE(A2;3) prend les 3 premiers caractères en partant de la gauche.", "LEFT(A2,3) takes the first 3 characters, starting from the left."],
+        solution: ["=GAUCHE(A2;3)", "=LEFT(A2,3)"],
+        mustUse: "LEFT",
+        probes: [{ A2: "THS-0087" }]
+      },
+      {
+        task: ["Affichez maintenant les 4 chiffres à la fin du code en A2.", "Now show the 4 digits at the end of the code in A2."],
+        hint: ["DROITE marche comme GAUCHE, mais part de la fin : DROITE(A2;4).", "RIGHT works like LEFT, but starts from the end: RIGHT(A2,4)."],
+        solution: ["=DROITE(A2;4)", "=RIGHT(A2,4)"],
+        mustUse: "RIGHT",
+        probes: [{ A2: "ZIG-1203" }]
+      },
+      {
+        task: ["Le préfixe n'a pas toujours 3 lettres (regardez A5). Affichez tout ce qui est avant le tiret, pour le code en A2.", "The prefix doesn't always have 3 letters (look at A5). Show everything before the dash, for the code in A2."],
+        hint: ["TROUVE(\"-\";A2) donne la position du tiret (4 pour DKR-0142). Le préfixe a donc une lettre de moins : GAUCHE(A2;TROUVE(\"-\";A2)-1).", "FIND(\"-\",A2) gives the dash's position (4 for DKR-0142). So the prefix has one letter less: LEFT(A2,FIND(\"-\",A2)-1)."],
+        solution: ["=GAUCHE(A2;TROUVE(\"-\";A2)-1)", "=LEFT(A2,FIND(\"-\",A2)-1)"],
+        mustUse: ["LEFT", "FIND"],
+        probes: [{ A2: "SL-0310" }]
+      },
+      {
+        task: ["Les 4 chiffres de la fin sont du texte (« 0142 »). Transformez-les en vrai nombre : 142.", "The last 4 digits are text (\"0142\"). Turn them into a real number: 142."],
+        hint: ["GAUCHE et DROITE renvoient toujours du texte. CNUM le transforme en nombre : CNUM(DROITE(A2;4)).", "LEFT and RIGHT always return text. VALUE turns it into a number: VALUE(RIGHT(A2,4))."],
+        solution: ["=CNUM(DROITE(A2;4))", "=VALUE(RIGHT(A2,4))"],
+        mustUse: "RIGHT",
+        bonus: true,
+        probes: [{ A2: "ZIG-1203" }]
+      }
+    ]
+  },
+  MID: {
+    result: "D2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Matricule", "ID number"], ["E-mail", "Email"]],
+      ["2026DKR0142", "awa.diop@exemple.sn"],
+      ["2025THS0087", "moussa.ndiaye@mail.com"],
+      ["2026ZIG1203", "f.sall@ecole.edu.sn"]
+    ],
+    challenges: [
+      {
+        task: ["Le code ville est au milieu du matricule en A2, du 5e au 7e caractère. Affichez-le.", "The city code sits in the middle of the ID number in A2, from the 5th to the 7th character. Show it."],
+        hint: ["STXT(texte; départ; nombre) : on part du 5e caractère et on en prend 3, STXT(A2;5;3).", "MID(text, start, count): start at the 5th character and take 3, MID(A2,5,3)."],
+        solution: ["=STXT(A2;5;3)", "=MID(A2,5,3)"],
+        mustUse: "MID",
+        probes: [{ A2: "2025THS0087" }]
+      },
+      {
+        task: ["Affichez le domaine de l'e-mail en B2 : tout ce qui suit le @.", "Show the domain of the email in B2: everything after the @."],
+        hint: ["Le domaine commence juste après le @, donc à TROUVE(\"@\";B2)+1. Pour le nombre de caractères, un grand nombre comme 100 suffit : STXT s'arrête à la fin du texte.", "The domain starts right after the @, so at FIND(\"@\",B2)+1. For the number of characters, a large number like 100 will do: MID stops at the end of the text."],
+        solution: ["=STXT(B2;TROUVE(\"@\";B2)+1;100)", "=MID(B2,FIND(\"@\",B2)+1,100)"],
+        mustUse: ["MID", "FIND"],
+        probes: [{ B2: "f.sall@ecole.edu.sn" }]
+      },
+      {
+        task: ["Affichez le nom de famille caché dans l'e-mail en B2 : entre le point et le @.", "Show the last name hidden in the email in B2: between the dot and the @."],
+        hint: ["Le nom commence après le point : TROUVE(\".\";B2)+1. Sa longueur, c'est l'écart entre le @ et le point, moins 1 : TROUVE(\"@\";B2)-TROUVE(\".\";B2)-1.", "The name starts after the dot: FIND(\".\",B2)+1. Its length is the gap between the @ and the dot, minus 1: FIND(\"@\",B2)-FIND(\".\",B2)-1."],
+        solution: ["=STXT(B2;TROUVE(\".\";B2)+1;TROUVE(\"@\";B2)-TROUVE(\".\";B2)-1)", "=MID(B2,FIND(\".\",B2)+1,FIND(\"@\",B2)-FIND(\".\",B2)-1)"],
+        mustUse: ["MID", "FIND"],
+        probes: [{ B2: "moussa.ndiaye@mail.com" }, { B2: "f.sall@ecole.edu.sn" }]
+      },
+      {
+        task: ["Même nom de famille, mais avec TEXTE.APRES et TEXTE.AVANT (Excel 2024 et Microsoft 365) : plus besoin de compter.", "Same last name, but with TEXTAFTER and TEXTBEFORE (Excel 2024 and Microsoft 365): no more counting."],
+        hint: ["TEXTE.APRES(B2;\".\") garde ce qui suit le premier point. Dans ce résultat, TEXTE.AVANT(…;\"@\") garde ce qui précède le @.", "TEXTAFTER(B2,\".\") keeps what follows the first dot. In that result, TEXTBEFORE(…,\"@\") keeps what comes before the @."],
+        solution: ["=TEXTE.AVANT(TEXTE.APRES(B2;\".\");\"@\")", "=TEXTBEFORE(TEXTAFTER(B2,\".\"),\"@\")"],
+        mustUse: ["TEXTAFTER", "TEXTBEFORE"],
+        bonus: true,
+        probes: [{ B2: "moussa.ndiaye@mail.com" }]
+      }
+    ]
+  },
+  SUBSTITUTE: {
+    result: "D2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Téléphone", "Phone"], ["Montant saisi", "Amount as typed"]],
+      ["77 123 45 67", "1250 FCFA"],
+      ["+221 76-555-12-34", "300 FCFA"],
+      ["70.987.65.43", "15000 FCFA"]
+    ],
+    challenges: [
+      {
+        task: ["Retirez toutes les espaces du numéro en A2.", "Remove every space from the number in A2."],
+        hint: ["SUBSTITUE(texte; ancien; nouveau) : on remplace \" \" par \"\" (rien du tout), SUBSTITUE(A2;\" \";\"\").", "SUBSTITUTE(text, old, new): replace \" \" with \"\" (nothing at all), SUBSTITUTE(A2,\" \",\"\")."],
+        solution: ["=SUBSTITUE(A2;\" \";\"\")", "=SUBSTITUTE(A2,\" \",\"\")"],
+        mustUse: "SUBSTITUTE",
+        probes: [{ A2: "76 555 12 34" }]
+      },
+      {
+        task: ["Le numéro en A3 utilise des tirets : remplacez-les par des espaces.", "The number in A3 uses dashes: replace them with spaces."],
+        hint: ["Même fonction : l'ancien texte est \"-\", le nouveau \" \".", "Same function: the old text is \"-\", the new one \" \"."],
+        solution: ["=SUBSTITUE(A3;\"-\";\" \")", "=SUBSTITUTE(A3,\"-\",\" \")"],
+        mustUse: "SUBSTITUTE",
+        probes: [{ A3: "70-987-65-43" }]
+      },
+      {
+        task: ["Combien d'espaces le numéro en A2 contient-il ?", "How many spaces does the number in A2 contain?"],
+        hint: ["L'astuce classique : la longueur du texte, moins sa longueur une fois les espaces retirées. NBCAR(A2)-NBCAR(SUBSTITUE(A2;\" \";\"\")).", "The classic trick: the text's length, minus its length once the spaces are removed. LEN(A2)-LEN(SUBSTITUTE(A2,\" \",\"\"))."],
+        solution: ["=NBCAR(A2)-NBCAR(SUBSTITUE(A2;\" \";\"\"))", "=LEN(A2)-LEN(SUBSTITUTE(A2,\" \",\"\"))"],
+        mustUse: ["SUBSTITUTE", "LEN"],
+        probes: [{ A2: "77 1234567" }]
+      },
+      {
+        task: ["Le montant en B2 est du texte (« 1250 FCFA ») : impossible de l'additionner. Transformez-le en vrai nombre.", "The amount in B2 is text (\"1250 FCFA\"): it can't be added up. Turn it into a real number."],
+        hint: ["Retirez d'abord \" FCFA\" (avec l'espace devant) grâce à SUBSTITUE, puis transformez le reste en nombre avec CNUM.", "First remove \" FCFA\" (with the space in front) using SUBSTITUTE, then turn the rest into a number with VALUE."],
+        solution: ["=CNUM(SUBSTITUE(B2;\" FCFA\";\"\"))", "=VALUE(SUBSTITUTE(B2,\" FCFA\",\"\"))"],
+        mustUse: "SUBSTITUTE",
+        bonus: true,
+        probes: [{ B2: "300 FCFA" }]
+      }
+    ]
   }
 };
