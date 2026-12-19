@@ -83,7 +83,8 @@ function TrackView({ track }: { track: Track }) {
                 style={st.status === "now" ? { background: track.color } : undefined}>
                 {st.status === "done" ? "✓" : i + 1}
               </span>
-              <article className={`min-w-0 flex-1 rounded-card border bg-white px-6 py-5 shadow-card ${st.status === "now" ? "border-[#BCD0F5]" : "border-line"}`}>
+              <article className="min-w-0 flex-1 rounded-card border border-line bg-white px-6 py-5 shadow-card"
+                style={st.status === "now" ? { borderColor: `${track.color}66` } : undefined}>
                 <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <h2 className="text-[19px] font-extrabold">{nameIn(fn, lang)}</h2>
                   <span className="text-[13px] font-bold text-faint">{nameIn(fn, lang === "fr" ? "en" : "fr")}</span>
@@ -120,6 +121,7 @@ const MARK: Record<CompareMark, { icon: string; cls: string }> = {
   yes: { icon: "✓", cls: "bg-mint text-brand" },
   mid: { icon: "◐", cls: "bg-[#FBF0DC] text-[#B45309]" },
   no: { icon: "✕", cls: "bg-[#FDECEC] text-[#B42318]" },
+  info: { icon: "•", cls: "bg-[#EEF1E9] text-muted" },
 };
 
 function Compare({ track }: { track: Track }) {

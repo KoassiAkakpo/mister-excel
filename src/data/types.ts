@@ -83,8 +83,8 @@ export interface TrackStep {
   learn: Bi[];
 }
 
-/** Case du tableau-bilan : oui, non ou « à moitié », avec une précision. */
-export type CompareMark = "yes" | "no" | "mid";
+/** Case du tableau-bilan : oui, non, « à moitié », ou une simple information (ni bien ni mal). */
+export type CompareMark = "yes" | "no" | "mid" | "info";
 
 /** Parcours pratique : chaque étape est validée par les défis de son bac à sable. */
 export interface Track {

@@ -4,6 +4,122 @@ import type { Track } from "./types";
    chaque étape réponde à une limite de la précédente. */
 export const TRACKS: Track[] = [
   {
+    id: "conditions",
+    icon: "🔀",
+    color: "#7C3AED",
+    bg: "#EFE9FB",
+    title: ["Les conditions, pas à pas", "Conditions, step by step"],
+    desc: [
+      "Faire réagir un tableau à des critères, de SI à SOMME.SI.ENS. Quatre bacs à sable, d'une seule ligne à tout un tableau.",
+      "Make a table react to criteria, from IF to SUMIFS. Four sandboxes, from a single row to a whole table.",
+    ],
+    steps: [
+      {
+        fn: "IF",
+        why: [
+          "Tout commence par une question qui se répond par oui ou non : la note est-elle d'au moins 10 ? SI affiche un résultat différent selon la réponse. C'est la base de tout ce parcours.",
+          "It all starts with a yes-or-no question: is the grade at least 10? IF shows a different result depending on the answer. Everything else in this path builds on it.",
+        ],
+        learn: [
+          ["Afficher un texte selon une condition", "Show a text depending on a condition"],
+          ["Faire un calcul seulement quand il le faut", "Do a calculation only when needed"],
+          ["Imbriquer des SI et les combiner avec ET", "Nest IFs and combine them with AND"],
+        ],
+      },
+      {
+        fn: "COUNTIF",
+        why: [
+          "SI répond pour une seule ligne. Mais combien de lignes remplissent la condition ? NB.SI pose la même question à toute une colonne et compte les « oui ».",
+          "IF answers for a single row. But how many rows meet the condition? COUNTIF asks the same question of a whole column and counts the \"yes\" answers.",
+        ],
+        learn: [
+          ["Compter selon un texte ou un nombre", "Count by a text or a number"],
+          ["Écrire un critère comme \"<25\" ou \"<>Togo\"", "Write a criterion such as \"<25\" or \"<>Togo\""],
+          ["Compter les cellules vides", "Count empty cells"],
+        ],
+      },
+      {
+        fn: "SUMIF",
+        why: [
+          "Le même critère que NB.SI, mais au lieu de compter les lignes, on additionne leurs montants. C'est la question qu'on se pose dans tout tableau de ventes ou de dépenses.",
+          "The same criterion as COUNTIF, but instead of counting the rows, you add up their amounts. It's the question behind every sales or expenses table.",
+        ],
+        learn: [
+          ["Additionner selon un critère posé sur une autre colonne", "Add up based on a criterion in another column"],
+          ["Utiliser une comparaison, comme \">1000\"", "Use a comparison, such as \">1000\""],
+          ["Tout prendre sauf une valeur, avec \"<>\"", "Take everything except one value, with \"<>\""],
+        ],
+      },
+      {
+        fn: "SUMIFS",
+        why: [
+          "Un seul critère ne suffit vite plus : le café, mais seulement à Dakar. SOMME.SI.ENS accepte autant de critères qu'il faut. Attention, ici la plage à additionner passe en premier.",
+          "One criterion soon isn't enough: coffee, but only in Dakar. SUMIFS takes as many criteria as you need. Watch out: here the range to add comes first.",
+        ],
+        learn: [
+          ["Combiner deux critères ou plus", "Combine two or more criteria"],
+          ["Exclure une valeur tout en gardant les autres critères", "Leave out one value while keeping the other criteria"],
+          ["Encadrer un montant entre deux bornes", "Keep an amount between two bounds"],
+        ],
+      },
+    ],
+    compare: {
+      title: ["Le bilan : laquelle choisir ?", "The takeaway: which one to use?"],
+      cols: [["SI", "IF"], ["NB.SI", "COUNTIF"], ["SOMME.SI", "SUMIF"], ["SOMME.SI.ENS", "SUMIFS"]],
+      rows: [
+        {
+          label: ["Travaille sur toute une colonne", "Works on a whole column"],
+          cells: [
+            ["no", ["Non, une ligne à la fois", "No, one row at a time"]],
+            ["yes", ["Oui", "Yes"]],
+            ["yes", ["Oui", "Yes"]],
+            ["yes", ["Oui", "Yes"]],
+          ],
+        },
+        {
+          label: ["Ce qu'elle renvoie", "What it returns"],
+          cells: [
+            ["info", ["Ce que vous voulez : texte ou calcul", "Whatever you want: text or a calculation"]],
+            ["info", ["Un nombre de lignes", "A number of rows"]],
+            ["info", ["Une somme", "A sum"]],
+            ["info", ["Une somme", "A sum"]],
+          ],
+        },
+        {
+          label: ["Plusieurs critères à la fois", "Several criteria at once"],
+          cells: [
+            ["mid", ["Avec ET ou OU", "With AND or OR"]],
+            ["no", ["Non, il faut NB.SI.ENS", "No, you need COUNTIFS"]],
+            ["no", ["Non, un seul", "No, just one"]],
+            ["yes", ["Oui, autant qu'il faut", "Yes, as many as you need"]],
+          ],
+        },
+        {
+          label: ["Critères comme \">1000\" ou \"C*\"", "Criteria such as \">1000\" or \"C*\""],
+          cells: [
+            ["no", ["Non, on écrit B2>1000", "No, you write B2>1000"]],
+            ["yes", ["Oui", "Yes"]],
+            ["yes", ["Oui", "Yes"]],
+            ["yes", ["Oui", "Yes"]],
+          ],
+        },
+        {
+          label: ["Place de la plage à additionner", "Where the sum range goes"],
+          cells: [
+            ["info", ["Pas de plage", "No range"]],
+            ["info", ["Pas de plage", "No range"]],
+            ["info", ["En dernier, facultative", "Last, optional"]],
+            ["mid", ["En premier : le piège classique", "First: the classic trap"]],
+          ],
+        },
+      ],
+      advice: [
+        "Une question sur une seule ligne, comme « admis ou pas ? » : SI. Une question sur tout un tableau : NB.SI pour compter, SOMME.SI pour additionner. Dès qu'il y a deux critères, passez à SOMME.SI.ENS. Elle marche aussi avec un seul critère, alors autant en prendre l'habitude.",
+        "A question about a single row, like \"pass or fail?\": IF. A question about a whole table: COUNTIF to count, SUMIF to add up. As soon as there are two criteria, switch to SUMIFS. It also works with a single criterion, so you may as well get used to it.",
+      ],
+    },
+  },
+  {
     id: "recherches",
     icon: "🧭",
     color: "#2563EB",
