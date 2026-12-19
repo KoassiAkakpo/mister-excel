@@ -92,8 +92,8 @@ function Start() {
   return (
     <section aria-labelledby="start-title" className="mb-9">
       <h2 id="start-title" className="mb-1 text-[21px] font-extrabold tracking-[-.01em]">{t("db_startTitle")}</h2>
-      <p className="mb-4 text-sm text-muted">{t("db_startSub")}</p>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <p className="mb-4 text-sm text-muted">{t("db_startSub", { n: TRACKS.length })}</p>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         {TRACKS.map((tr, i) => (
           <Link key={tr.id} to={paths.track(tr.id)}
             className="group relative flex flex-col rounded-xl border border-line bg-white p-4 shadow-card transition hover:border-[#BFD3C4]">

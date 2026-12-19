@@ -477,6 +477,122 @@ export const TRACKS: Track[] = [
       ],
     },
   },
+  {
+    id: "dates",
+    icon: "📅",
+    color: "#BE185D",
+    bg: "#FCE7F3",
+    title: ["Les dates, pas à pas", "Dates, step by step"],
+    desc: [
+      "Âges, anciennetés, échéances, plannings : pour Excel, une date n'est qu'un nombre de jours. Une fois ce secret compris, quatre bacs à sable suffisent pour tout calculer.",
+      "Ages, length of service, due dates, schedules: to Excel, a date is just a number of days. Once you get that secret, four sandboxes are enough to work it all out.",
+    ],
+    steps: [
+      {
+        fn: "DATE",
+        why: [
+          "Tout commence ici. Pour Excel, le 19/12/2026 est le jour n° 46375. DATE fabrique ce nombre à partir d'une année, d'un mois et d'un jour, et ANNEE, MOIS et JOUR font le chemin inverse. Démonter puis remonter une date, c'est la base de tous les calculs qui suivent.",
+          "It all starts here. To Excel, 12/19/2026 is day number 46375. DATE builds that number from a year, a month and a day, and YEAR, MONTH and DAY go the other way. Taking a date apart and putting it back together is the basis of every calculation that follows.",
+        ],
+        learn: [
+          ["Assembler une date rangée dans trois colonnes", "Put together a date stored in three columns"],
+          ["Extraire le mois ou l'année d'une date", "Pull the month or the year out of a date"],
+          ["Ajouter des mois, même au-delà de décembre", "Add months, even past December"],
+        ],
+      },
+      {
+        fn: "DATEDIF",
+        why: [
+          "On sait fabriquer des dates, on va mesurer l'écart entre elles. Soustraire deux dates donne des jours, mais un âge ou une ancienneté se compte en années ou en mois complets. Diviser par 365 se trompe autour des anniversaires : DATEDIF, elle, ne se trompe pas.",
+          "You can build dates, now you'll measure the gap between them. Subtracting two dates gives days, but an age or a length of service is counted in full years or months. Dividing by 365 goes wrong around birthdays: DATEDIF doesn't.",
+        ],
+        learn: [
+          ["Compter les années ou les mois complets entre deux dates", "Count the full years or months between two dates"],
+          ["Calculer un âge qui reste juste demain, avec AUJOURDHUI", "Work out an age that stays right tomorrow, with TODAY"],
+          ["Écrire une ancienneté en « ans et mois »", "Write a length of service as \"years and months\""],
+        ],
+      },
+      {
+        fn: "EOMONTH",
+        why: [
+          "Après les écarts, les échéances. Une facture se paie « fin de mois », un loyer le 1er du mois suivant… Les mois n'ont pas tous la même longueur, alors ajouter 30 jours tombe à côté. FIN.MOIS et MOIS.DECALER connaissent le calendrier, février compris.",
+          "After gaps, due dates. An invoice is paid \"at month end\", rent on the 1st of the next month… Months aren't all the same length, so adding 30 days misses. EOMONTH and EDATE know the calendar, February included.",
+        ],
+        learn: [
+          ["Trouver le dernier jour d'un mois", "Find the last day of a month"],
+          ["Calculer une échéance « fin de mois suivant »", "Work out an \"end of next month\" due date"],
+          ["Décaler une date d'un mois jour pour jour", "Shift a date by one month to the day"],
+        ],
+      },
+      {
+        fn: "NETWORKDAYS",
+        why: [
+          "Dernière étape : le calendrier du travail. Un projet ne se compte pas en jours, mais en jours ouvrés, sans les week-ends ni les jours fériés. NB.JOURS.OUVRES compte ces jours, et SERIE.JOUR.OUVRE fait l'inverse : elle trouve la date de remise.",
+          "Last step: the working calendar. A project isn't counted in days but in working days, without weekends or public holidays. NETWORKDAYS counts those days, and WORKDAY does the reverse: it finds the due date.",
+        ],
+        learn: [
+          ["Compter les jours ouvrés entre deux dates", "Count the working days between two dates"],
+          ["Retirer les jours fériés d'une liste", "Leave out the holidays from a list"],
+          ["Trouver une date de remise en jours ouvrés", "Find a due date in working days"],
+        ],
+      },
+    ],
+    compare: {
+      title: ["Le bilan : quel outil pour quelle question ?", "The takeaway: which tool for which question?"],
+      cols: [["DATE", "DATE"], ["DATEDIF", "DATEDIF"], ["FIN.MOIS", "EOMONTH"], ["NB.JOURS.OUVRES", "NETWORKDAYS"]],
+      rows: [
+        {
+          label: ["La question", "The question"],
+          cells: [
+            ["info", ["Quelle date, à partir de morceaux ?", "Which date, from its parts?"]],
+            ["info", ["Combien de temps entre deux dates ?", "How long between two dates?"]],
+            ["info", ["Quelle échéance en fin de mois ?", "Which month-end due date?"]],
+            ["info", ["Combien de jours de travail ?", "How many working days?"]],
+          ],
+        },
+        {
+          label: ["Ce qu'elle renvoie", "What it returns"],
+          cells: [
+            ["info", ["Une date", "A date"]],
+            ["info", ["Un nombre (années, mois ou jours)", "A number (years, months or days)"]],
+            ["info", ["Une date", "A date"]],
+            ["info", ["Un nombre de jours", "A number of days"]],
+          ],
+        },
+        {
+          label: ["Gère les mois de longueur différente", "Handles months of different lengths"],
+          cells: [
+            ["yes", ["Oui : un mois 13 devient janvier", "Yes: a 13th month becomes January"]],
+            ["yes", ["Oui", "Yes"]],
+            ["yes", ["Oui, février compris", "Yes, February included"]],
+            ["info", ["Sans objet : elle compte des jours", "Not relevant: it counts days"]],
+          ],
+        },
+        {
+          label: ["Le piège à connaître", "The trap to know"],
+          cells: [
+            ["mid", ["L'ordre : année, mois, jour", "The order: year, month, day"]],
+            ["mid", ["Début avant fin, sinon #NOMBRE!", "Start before end, or #NUM!"]],
+            ["mid", ["0 = ce mois-ci, 1 = le suivant", "0 = this month, 1 = the next"]],
+            ["mid", ["Oublier la liste des jours fériés", "Forgetting the list of holidays"]],
+          ],
+        },
+        {
+          label: ["Sa cousine", "Its cousin"],
+          cells: [
+            ["info", ["ANNEE, MOIS, JOUR pour démonter", "YEAR, MONTH, DAY to take apart"]],
+            ["info", ["AUJOURDHUI pour la date du jour", "TODAY for today's date"]],
+            ["info", ["MOIS.DECALER garde le jour", "EDATE keeps the day"]],
+            ["info", ["SERIE.JOUR.OUVRE trouve la date", "WORKDAY finds the date"]],
+          ],
+        },
+      ],
+      advice: [
+        "Retenez le secret du parcours : une date est un nombre de jours. On peut donc soustraire deux dates pour un écart en jours, ou ajouter 7 pour la semaine suivante. Dès que la question parle de mois ou d'années, passez par les fonctions, car les mois n'ont pas tous la même longueur. Et si une date s'affiche comme 46375, rien n'est cassé : la cellule est juste au format Nombre, passez-la au format Date.",
+        "Remember the path's secret: a date is a number of days. So you can subtract two dates for a gap in days, or add 7 for the next week. As soon as the question is about months or years, use the functions, because months aren't all the same length. And if a date shows up as 46375, nothing is broken: the cell is just in Number format, switch it to Date format.",
+      ],
+    },
+  },
 ];
 
 export const TRACK_BY_ID: Record<string, Track> = Object.fromEntries(TRACKS.map((tr) => [tr.id, tr]));
