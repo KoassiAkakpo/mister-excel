@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
 import { CURATED } from "../data/curated";
-import type { FnEntry, PlaygroundDef } from "../data/types";
+import type { CellInit, FnEntry, PlaygroundDef } from "../data/types";
 import { astUses, createEngine, type Scalar, type SheetCtx } from "../engine/engine";
 import { canInsertRef, fnContext, tokenize } from "../engine/highlight";
 import { cellKey, parseArea, parseRef, type Cell } from "../engine/refs";
@@ -36,18 +36,24 @@ export default function Playground({ e, def, ref }: { e: FnEntry; def: Playgroun
   const res = parseRef(def.result)!;
   const cols = Math.max(res.c, ...def.rows.map((r) => r.length));
   const rows = Math.max(res.r, def.rows.length);
+  const init = useCallback((v: CellInit | undefined): Scalar =>
+    v === undefined || v === null ? null : Array.isArray(v) ? pick(v as readonly [string, string]) : (v as Scalar), [pick]);
   const valueAt = useCallback((c: number, r: number): Scalar => {
     const key = cellKey(c, r);
     if (key in s.edits) return s.edits[key];
     if (c === res.c && r === res.r - 1) return pick(def.resultLabel);
-    const v = def.rows[r - 1]?.[c - 1];
-    if (v === undefined || v === null) return null;
-    return Array.isArray(v) ? pick(v as readonly [string, string]) : (v as Scalar);
-  }, [s.edits, res.c, res.r, def, pick]);
-  const sheet: SheetCtx = useMemo(() => ({
-    get: (c, r) => (c === res.c && r === res.r ? null : valueAt(c, r)),
+    return init(def.rows[r - 1]?.[c - 1]);
+  }, [s.edits, res.c, res.r, def, pick, init]);
+  /** La feuille vue par le moteur, éventuellement avec quelques cellules remplacées (contrôles d'un défi). */
+  const sheetWith = useCallback((over: Record<string, Scalar> = {}): SheetCtx => ({
+    get: (c, r) => {
+      if (c === res.c && r === res.r) return null;
+      const key = cellKey(c, r);
+      return key in over ? over[key] : valueAt(c, r);
+    },
     isSelf: (c1, r1, c2, r2) => res.c >= c1 && res.c <= c2 && res.r >= r1 && res.r <= r2,
   }), [valueAt, res.c, res.r]);
+  const sheet = useMemo(() => sheetWith(), [sheetWith]);
 
   /* ---------- Formule : calcul en direct, coloration, infobulle ---------- */
   const out = useMemo(() => eng.run(s.formula, sheet), [eng, s.formula, sheet]);
@@ -126,8 +132,25 @@ export default function Playground({ e, def, ref }: { e: FnEntry; def: Playgroun
   };
   const withUnit = (v: Scalar) => {
     const txt = eng.fmt(v);
+    if (typeof v === "string") return lang === "fr" ? `« ${txt} »` : `"${txt}"`;
     return !def.unit || typeof v !== "number" ? txt : lang === "fr" ? `${txt} ${def.unit}` : `${def.unit}${txt}`;
   };
+  const loose = (v: Scalar) => (typeof v === "string" ? v.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase() : v);
+
+  /** Premier contrôle du défi où la formule ne donne pas le même résultat que la solution. */
+  function firstFailingProbe() {
+    for (const probe of ch.probes ?? []) {
+      const over = Object.fromEntries(Object.entries(probe).map(([k, v]) => [k, init(v)]));
+      const ps = sheetWith(over);
+      const want = eng.run(pick(ch.solution), ps), got = eng.run(s.formula, ps);
+      if (want.kind !== "value") continue;
+      if (got.kind === "value" && eng.same(got.v, want.v)) continue;
+      const cells = Object.entries(over).map(([k, v]) => `${k} = ${eng.fmt(v)}`).join(lang === "fr" ? " et " : " and ");
+      const gotText = got.kind === "value" ? withUnit(got.v) : got.kind === "error" ? eng.errLabel(got.err.code) : "⚠";
+      return { cells, got: gotText, want: withUnit(want.v) };
+    }
+    return null;
+  }
 
   function verify() {
     if (out.kind === "blank") return say({ type: "info", body: t("pg_empty") });
@@ -135,11 +158,16 @@ export default function Playground({ e, def, ref }: { e: FnEntry; def: Playgroun
     if (out.kind === "error") return say({ type: "err", title: t("pg_errTitle", { e: eng.errLabel(out.err.code) }), body: eng.errMsg(out.err) });
     const expected = eng.run(pick(ch.solution), sheet);
     if (expected.kind !== "value" || !eng.same(out.v, expected.v)) {
+      if (expected.kind === "value" && typeof out.v === "string" && loose(out.v) === loose(expected.v)) {
+        return say({ type: "warn", title: t("pg_closeTitle"), body: t("pg_close", { want: withUnit(expected.v), got: withUnit(out.v) }) });
+      }
       return say({ type: "warn", title: t("pg_wrongTitle"), body: t("pg_wrong", { v: withUnit(out.v) }) });
     }
     if (ch.mustUse && !astUses(out.ast, ch.mustUse)) {
       return say({ type: "warn", title: t("pg_noFnTitle", { n: fnName }), body: t("pg_noFn", { n: fnName }) });
     }
+    const fail = firstFailingProbe();
+    if (fail) return say({ type: "warn", title: t("pg_fragileTitle"), body: t("pg_fragile", fail) });
     const wasPracticed = isPracticed(e.en, useApp.getState().solved);
     markSolved(e.en, s.challenge);
     const nowSolved = useApp.getState().solved;
