@@ -3,6 +3,7 @@ import { PATHS } from "../data/paths";
 import { TRACKS } from "../data/tracks";
 import type { Track } from "../data/types";
 import { StepPills } from "../components/TrackParts";
+import { RoutePos, RouteStrip } from "../components/TrackRoute";
 import { useTrackState } from "../lib/tracks";
 import { btnPrimary, PageHeader } from "../components/ui";
 import { useT } from "../i18n";
@@ -18,6 +19,7 @@ export default function PathsPage() {
       <PageHeader title={t("pathsTitle")} sub={t("pathsSub")} />
       <h2 className="mb-1 text-[21px] font-extrabold tracking-[-.01em]">{t("practiceTracks")}</h2>
       <p className="mb-4 text-sm text-muted">{t("practiceTracksSub")}</p>
+      <RouteStrip />
       {TRACKS.map((tr) => <TrackCard key={tr.id} track={tr} />)}
       <h2 className="mt-9 mb-1 text-[21px] font-extrabold tracking-[-.01em]">{t("discoverPaths")}</h2>
       <p className="mb-4 text-sm text-muted">{t("discoverPathsSub")}</p>
@@ -75,6 +77,7 @@ function TrackCard({ track }: { track: Track }) {
       <div className="mb-[18px] flex flex-wrap items-start gap-[18px]">
         <div className="flex size-[50px] flex-none items-center justify-center rounded-[13px] text-[23px]" style={{ background: track.bg }}>{track.icon}</div>
         <div className="min-w-[200px] flex-1">
+          <RoutePos track={track} />
           <h3 className="mb-1 text-[21px] font-extrabold">
             <Link to={paths.track(track.id)} className="hover:text-brand">{pick(track.title)}</Link>
           </h3>

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { TRACK_BY_ID } from "../data/tracks";
 import type { CompareMark, Track } from "../data/types";
+import { NextTrack, RoutePos } from "../components/TrackRoute";
 import { btnPrimary } from "../components/ui";
 import { useTrackState, type StepStatus } from "../lib/tracks";
 import { useT } from "../i18n";
@@ -50,6 +51,7 @@ function TrackView({ track }: { track: Track }) {
         <div className="mb-5 flex flex-wrap items-start gap-[18px]">
           <div className="flex size-[56px] flex-none items-center justify-center rounded-[14px] text-[26px]" style={{ background: track.bg }}>{track.icon}</div>
           <div className="min-w-[200px] flex-1">
+            <RoutePos track={track} />
             <h1 className="mb-1.5 text-[27px] font-extrabold tracking-[-.02em] md:text-[34px]">{pick(track.title)}</h1>
             <p className="max-w-[600px] text-[15px] leading-relaxed text-muted">{pick(track.desc)}</p>
           </div>
@@ -119,6 +121,7 @@ function TrackView({ track }: { track: Track }) {
       </ol>
 
       {track.compare && <Compare track={track} />}
+      <NextTrack track={track} />
     </>
   );
 }

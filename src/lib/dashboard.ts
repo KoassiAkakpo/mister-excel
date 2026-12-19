@@ -38,6 +38,14 @@ export function currentTrack(statuses: TrackStatus[]): TrackStatus | null {
   return started[0] ?? open[0] ?? null;
 }
 
+/** Le parcours à proposer après `id` : le prochain pas fini dans l'ordre conseillé,
+    sinon un parcours pas fini plus haut dans la liste ; null quand tout est fini. */
+export function nextTrack(statuses: TrackStatus[], id: string): TrackStatus | null {
+  const i = statuses.findIndex((s) => s.track.id === id);
+  const open = (s: TrackStatus) => s.next >= 0 && s.track.id !== id;
+  return statuses.slice(i + 1).find(open) ?? statuses.slice(0, Math.max(i, 0)).find(open) ?? null;
+}
+
 /** Un bac à sable commencé mais pas fini, autre que `except` (la prochaine étape du parcours affiché). */
 export function openChallenge(solved: Solved, except?: string): { en: string; done: number; total: number } | null {
   for (const en of Object.keys(solved)) {

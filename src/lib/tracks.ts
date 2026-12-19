@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { Lang, Track, TrackStep } from "../data/types";
 import { challengeProgress, isPracticed } from "../playground/progress";
 import { useApp } from "../store";
+import { currentTrack, trackStatuses } from "./dashboard";
 import { BY_EN, nameIn } from "./functions";
 import { paths } from "./routes";
 
@@ -32,3 +33,12 @@ export function nextInTrack(track: Track, index: number, lang: Lang) {
     : { to: `${paths.track(track.id)}#bilan`, name: null };
 }
 
+
+/** Tous les parcours, dans l'ordre du chemin conseillé, avec celui à reprendre. */
+export function useTrackStatuses() {
+  const solved = useApp((s) => s.solved);
+  return useMemo(() => {
+    const all = trackStatuses(solved);
+    return { all, current: currentTrack(all)?.track.id ?? null };
+  }, [solved]);
+}
