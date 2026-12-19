@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEngine, type Scalar, type SheetCtx } from "../engine/engine";
 import { cellKey, parseRef } from "../engine/refs";
+import { PLAYGROUND_IDS } from "./playgroundIds";
 import { PLAYGROUNDS } from "./playgrounds";
 import type { CellInit, Lang } from "./types";
 
@@ -99,3 +100,9 @@ describe("les contrôles d'EQUIV et INDEX", () => {
     expect(passes("MATCH", 3, '=SIERREUR(SI(EQUIV(D2;A2:A9;0);"Oui");"Non")')).toBe(true));
 });
 
+
+describe("liste des bacs à sable", () => {
+  it("PLAYGROUND_IDS suit PLAYGROUNDS (badge « Interactif » des cartes)", () => {
+    expect([...PLAYGROUND_IDS].sort()).toEqual(Object.keys(PLAYGROUNDS).sort());
+  });
+});

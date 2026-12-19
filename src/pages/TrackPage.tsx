@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { TRACK_BY_ID } from "../data/tracks";
 import type { CompareMark, Track } from "../data/types";
@@ -7,6 +7,7 @@ import { useTrackState, type StepStatus } from "../lib/tracks";
 import { useT } from "../i18n";
 import { BY_EN, nameIn } from "../lib/functions";
 import { paths } from "../lib/routes";
+import { useUi } from "../store";
 
 export default function TrackPage() {
   const { id = "" } = useParams();
@@ -28,6 +29,11 @@ function TrackView({ track }: { track: Track }) {
   const { steps, done, current, finished } = useTrackState(track);
   const pct = Math.round((done / steps.length) * 100);
   const next = steps[current];
+
+  // Titre du parcours dans le fil d'Ariane (avant l'affichage, pour éviter un saut).
+  const setCrumb = useUi((s) => s.setCrumb);
+  const title = pick(track.title);
+  useLayoutEffect(() => { setCrumb(title); return () => setCrumb(null); }, [title, setCrumb]);
 
   // Le Layout remonte en haut à chaque page : on descend vers le bilan juste après.
   useEffect(() => {

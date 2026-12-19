@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { CATS } from "../data/categories";
-import { PLAYGROUNDS } from "../data/playgrounds";
+import { PLAYGROUND_IDS } from "../data/playgroundIds";
 import type { FnEntry } from "../data/types";
 import { useT } from "../i18n";
 import { formulaOf, nameIn } from "../lib/functions";
@@ -31,7 +31,7 @@ export default function FunctionCard({ e }: { e: FnEntry }) {
       <div className="mt-auto flex items-center gap-2.5">
         <span className="rounded-full px-[11px] py-1 text-xs font-bold" style={{ background: cat.bg, color: cat.color }}>{pick(cat.name)}</span>
         <span className="text-[12.5px] font-semibold text-faint">{levelName(e.level, lang)}</span>
-        {PLAYGROUNDS[e.en] && (
+        {PLAYGROUND_IDS.has(e.en) && (
           <span className="rounded-full bg-sun-soft px-[9px] py-[3px] text-[11px] font-extrabold whitespace-nowrap text-[#8A6D00]">▶ {t("pg_interactive")}</span>
         )}
         <span className="ml-auto text-[17px] font-extrabold text-brand transition group-hover:translate-x-1">→</span>

@@ -44,8 +44,14 @@ export const useToast = create<ToastState>()((set) => ({
 }));
 
 /* ---------- Événements d'interface ---------- */
-interface UiState { focusSearch: number; requestSearchFocus: () => void }
+interface UiState {
+  focusSearch: number; requestSearchFocus: () => void;
+  /** Dernier maillon du fil d'Ariane fourni par la page affichée (ex. le titre d'un parcours). */
+  crumb: string | null; setCrumb: (crumb: string | null) => void;
+}
 export const useUi = create<UiState>()((set) => ({
+  crumb: null,
+  setCrumb: (crumb) => set({ crumb }),
   focusSearch: 0,
   requestSearchFocus: () => set((s) => ({ focusSearch: s.focusSearch + 1 })),
 }));

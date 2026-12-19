@@ -1,13 +1,13 @@
 import { Fragment } from "react";
 import { useLocation } from "react-router";
-import { TRACK_BY_ID } from "../data/tracks";
 import { useT } from "../i18n";
 import { BY_EN, nameIn } from "../lib/functions";
 import { paths } from "../lib/routes";
-import { useApp } from "../store";
+import { useApp, useUi } from "../store";
 
 export default function Topbar() {
-  const { t, lang, pick } = useT();
+  const { t, lang } = useT();
+  const pageCrumb = useUi((s) => s.crumb);
   const setLang = useApp((s) => s.setLang);
   const { pathname } = useLocation();
 
@@ -16,8 +16,7 @@ export default function Topbar() {
   else if (pathname === paths.learning) crumbs.push(t("crumbPaths"));
   else if (pathname.startsWith(paths.learning + "/")) {
     crumbs.push(t("crumbPaths"));
-    const tr = TRACK_BY_ID[pathname.slice(paths.learning.length + 1)];
-    if (tr) crumbs.push(pick(tr.title));
+    if (pageCrumb) crumbs.push(pageCrumb);
   }
   else if (pathname === paths.translator) crumbs.push(t("crumbTranslator"));
   else if (pathname === paths.errors()) crumbs.push(t("crumbErrors"));

@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
+import { useT } from "../i18n";
 import { BY_EN } from "../lib/functions";
 import { paths } from "../lib/routes";
 import { useApp, useUi } from "../store";
@@ -43,9 +44,20 @@ export default function Layout() {
       <Sidebar />
       <main className="min-w-0 flex-1 px-[18px] pb-14 md:px-10">
         <Topbar />
-        <Outlet />
+        <Suspense fallback={<PageLoading />}><Outlet /></Suspense>
       </main>
       <Toast />
+    </div>
+  );
+}
+
+/** Pendant le premier chargement d'une page (les suivants gardent l'ancienne page affichée). */
+function PageLoading() {
+  const { t } = useT();
+  return (
+    <div role="status" className="flex items-center gap-3 py-16 text-sm font-bold text-muted">
+      <span aria-hidden className="size-5 animate-spin rounded-full border-2 border-line border-t-brand" />
+      {t("loading")}
     </div>
   );
 }
