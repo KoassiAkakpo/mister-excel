@@ -1,9 +1,12 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { CATS } from "../data/categories";
 import { PLAYGROUNDS } from "../data/playgrounds";
+import { trackStep } from "../data/tracks";
 import type { Example, FnEntry, Lang } from "../data/types";
 import FavButton from "../components/FavButton";
+import { TrackBanner, TrackNext } from "../components/TrackParts";
+import { nextInTrack } from "../lib/tracks";
 import { Section } from "../components/ui";
 import { useT } from "../i18n";
 import { BY_EN, ENTRIES, formulaOf, nameIn, sheetOf } from "../lib/functions";
@@ -31,8 +34,26 @@ function FunctionDetail({ e }: { e: FnEntry }) {
   const playgroundRef = useRef<HTMLElement>(null);
   const sheet = sheetOf(e);
   const pg = PLAYGROUNDS[e.en];
+  // Fiche ouverte comme étape d'un parcours pratique (?parcours=recherches).
+  const [params] = useSearchParams();
+  const step = pg ? trackStep(params.get("parcours"), e.en) : null;
+  const trackRef = useRef<HTMLElement>(null);
 
   useEffect(() => { markSeen(e.en); }, [e.en, markSeen]);
+
+  // Le Layout remonte en haut à chaque page : on descend vers l'étape juste après.
+  const inTrack = step !== null;
+  useEffect(() => {
+    if (!inTrack) return;
+    const id = requestAnimationFrame(() => trackRef.current?.scrollIntoView({ behavior: "smooth" }));
+    return () => cancelAnimationFrame(id);
+  }, [inTrack]);
+
+  let practicedLink: { to: string; label: string } | undefined;
+  if (step) {
+    const next = nextInTrack(step.track, step.index, lang);
+    practicedLink = { to: next.to, label: next.name ? t("tr_nextStep", { n: next.name }) : t("tr_toTakeaway") };
+  }
 
   const copy = (lg: Lang) => {
     const f = formulaOf(e, lg);
@@ -84,7 +105,9 @@ function FunctionDetail({ e }: { e: FnEntry }) {
         ))}
       </div>
 
-      {pg && <Playground e={e} def={pg} ref={playgroundRef} />}
+      {step && <TrackBanner track={step.track} index={step.index} ref={trackRef} />}
+      {pg && <Playground e={e} def={pg} ref={playgroundRef} practicedLink={practicedLink} />}
+      {step && <TrackNext track={step.track} index={step.index} />}
 
       {sheet.args.length > 0 && (
         <Section title={t("arguments")}>

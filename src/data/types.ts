@@ -72,3 +72,34 @@ export interface PlaygroundDef {
   rows: CellInit[][];
   challenges: Challenge[];
 }
+
+/** Une étape d'un parcours pratique : une fonction et son bac à sable. */
+export interface TrackStep {
+  /** Nom anglais ; la fonction doit avoir un bac à sable (PLAYGROUNDS). */
+  fn: string;
+  /** Pourquoi cette étape vient ici, en lien avec la précédente. */
+  why: Bi;
+  /** Ce qu'on sait faire à la fin de l'étape (reprend les défis). */
+  learn: Bi[];
+}
+
+/** Case du tableau-bilan : oui, non ou « à moitié », avec une précision. */
+export type CompareMark = "yes" | "no" | "mid";
+
+/** Parcours pratique : chaque étape est validée par les défis de son bac à sable. */
+export interface Track {
+  id: string;
+  icon: string;
+  color: string;
+  bg: string;
+  title: Bi;
+  desc: Bi;
+  steps: TrackStep[];
+  /** Tableau-bilan de fin de parcours : une colonne par solution, une ligne par critère. */
+  compare?: {
+    title: Bi;
+    cols: Bi[];
+    rows: { label: Bi; cells: [CompareMark, Bi][] }[];
+    advice: Bi;
+  };
+}

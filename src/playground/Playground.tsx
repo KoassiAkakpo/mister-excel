@@ -17,7 +17,11 @@ import Sheet, { type ResultView } from "./Sheet";
 
 const NO_SOLVED: number[] = [];
 
-export default function Playground({ e, def, ref }: { e: FnEntry; def: PlaygroundDef; ref?: Ref<HTMLElement> }) {
+export default function Playground({ e, def, ref, practicedLink }: {
+  e: FnEntry; def: PlaygroundDef; ref?: Ref<HTMLElement>;
+  /** Lien affiché quand tous les défis principaux viennent d'être réussis (suite d'un parcours). */
+  practicedLink?: { to: string; label: string };
+}) {
   const { t, lang, pick } = useT();
   const eng = createEngine(lang);
   const fnName = nameIn(e, lang);
@@ -189,7 +193,8 @@ export default function Playground({ e, def, ref }: { e: FnEntry; def: Playgroun
       if (!allDone) body += " " + t("pg_bonusLeft");
       toast(t("pg_toastDone", { n: fnName }));
     }
-    say({ type: "ok", title: t("pg_okTitle"), body, next: !allDone });
+    const justPracticed = !wasPracticed && isPracticed(e.en, nowSolved);
+    say({ type: "ok", title: t("pg_okTitle"), body, next: !allDone, link: justPracticed ? practicedLink : undefined });
   }
   const showSolution = () => {
     const sol = pick(ch.solution);

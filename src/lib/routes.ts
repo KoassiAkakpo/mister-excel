@@ -4,6 +4,9 @@ export const paths = {
   fn: (en: string) => `/fonctions/${encodeURIComponent(en)}`,
   favorites: "/favoris",
   learning: "/parcours",
+  track: (id: string) => `/parcours/${id}`,
+  /** Fiche d'une fonction ouverte comme étape d'un parcours pratique. */
+  trackStep: (en: string, track: string) => `/fonctions/${encodeURIComponent(en)}?parcours=${track}`,
   translator: "/traducteur",
   errors: (id?: string) => (id ? `/erreurs?e=${id}` : "/erreurs"),
 };
