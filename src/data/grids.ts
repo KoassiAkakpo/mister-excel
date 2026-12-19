@@ -1157,6 +1157,58 @@ export const GRIDS: Record<string, ExampleGrid[]> = {
       noteAt: "E4"
     }
   ],
+  "NETWORKDAYS.INTL": [
+    {
+      rows: [
+        [["Début", "Start"], ["Fin", "End"], ["Jours ouvrés", "Working days"]],
+        ["2026-12-01", "2026-12-18"]
+      ],
+      at: "C2",
+      result: [
+        [13]
+      ],
+      fmt: {
+        A: "date",
+        B: "date"
+      },
+      note: ["14 avec un week-end samedi-dimanche", "14 with a Saturday-Sunday weekend"],
+      noteAt: "C4"
+    },
+    {
+      rows: [
+        [["Début", "Start"], ["Fin", "End"], ["Jours d'ouverture", "Opening days"]],
+        ["2026-12-01", "2026-12-31"]
+      ],
+      at: "C2",
+      result: [
+        [27]
+      ],
+      fmt: {
+        A: "date",
+        B: "date"
+      },
+      note: ["31 jours, moins 4 dimanches", "31 days, minus 4 Sundays"],
+      noteAt: "C4"
+    },
+    {
+      rows: [
+        [["Début", "Start"], ["Fin", "End"], ["Jours travaillés", "Days worked"], null, ["Jours fériés", "Holidays"]],
+        ["2026-12-01", "2026-12-31", null, null, "2026-12-25"],
+        [null, null, null, null, "2026-12-30"]
+      ],
+      at: "C2",
+      result: [
+        [13]
+      ],
+      fmt: {
+        A: "date",
+        B: "date",
+        E: "date"
+      },
+      note: ["Du lundi au mercredi", "Monday to Wednesday"],
+      noteAt: "B5"
+    }
+  ],
   ISNUMBER: [
     {
       rows: [

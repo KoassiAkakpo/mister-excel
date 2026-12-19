@@ -76,8 +76,8 @@ function FunctionDetail({ e }: { e: FnEntry }) {
 
       <section className="mb-[26px] rounded-[18px] bg-forest-gradient px-[22px] py-[26px] text-white shadow-card md:px-[38px] md:py-[34px]">
         <div className="mb-2 flex flex-wrap items-baseline gap-[18px]">
-          <h1 className="text-[32px] font-extrabold tracking-[-.02em] md:text-[42px]">{nameIn(e, lang)}</h1>
-          <span className="text-[17px] font-bold text-[#9FC3B2]">{nameIn(e, lang === "fr" ? "en" : "fr")}</span>
+          <h1 className="min-w-0 text-[32px] font-extrabold tracking-[-.02em] [overflow-wrap:anywhere] md:text-[42px]"><Breakable name={nameIn(e, lang)} /></h1>
+          <span className="min-w-0 text-[17px] font-bold text-[#9FC3B2] [overflow-wrap:anywhere]"><Breakable name={nameIn(e, lang === "fr" ? "en" : "fr")} /></span>
         </div>
         <p className="mb-5 max-w-[640px] text-base leading-relaxed text-[#BFD8CC]">{pick(sheet.desc)}</p>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -123,8 +123,8 @@ function FunctionDetail({ e }: { e: FnEntry }) {
               {sheet.args.map((a, i) => (
                 <tr key={i} className="border-b border-[#EEF1E9] last:border-0">
                   <td className="px-3 py-[11px] align-top font-mono font-bold text-brand">
-                    {/* Le nom ne se coupe pas, mais la pastille passe dessous sur un écran étroit. */}
-                    <span className="mr-2 whitespace-nowrap">{pick(a.name)}</span>
+                    {/* La pastille passe sous le nom sur un écran étroit ; un nom très long se coupe en dernier recours. */}
+                    <span className="mr-2 [overflow-wrap:anywhere]">{pick(a.name)}</span>
                     <span className={`inline-block rounded-full px-2 py-0.5 align-middle font-sans whitespace-nowrap text-[10.5px] font-extrabold ${a.required ? "bg-mint text-brand" : "bg-[#F0EDE9] text-[#78716C]"}`}>
                       {a.required ? t("req") : t("opt")}
                     </span>
@@ -154,17 +154,17 @@ function FunctionDetail({ e }: { e: FnEntry }) {
       </div>
 
       <div className="mt-2 flex justify-between gap-4">
-        <SiblingLink e={prev}>← {nameIn(prev, lang)}</SiblingLink>
-        <SiblingLink e={next}>{nameIn(next, lang)} →</SiblingLink>
+        <SiblingLink e={prev}>← <Breakable name={nameIn(prev, lang)} /></SiblingLink>
+        <SiblingLink e={next} end><Breakable name={nameIn(next, lang)} /> →</SiblingLink>
       </div>
     </>
   );
 }
 
-function SiblingLink({ e, children }: { e: FnEntry; children: ReactNode }) {
+function SiblingLink({ e, end = false, children }: { e: FnEntry; end?: boolean; children: ReactNode }) {
   return (
     <Link to={paths.fn(e.en)}
-      className="flex items-center gap-2.5 rounded-xl border border-line bg-white px-5 py-[15px] text-sm font-bold shadow-card transition hover:border-[#BFD3C4] hover:text-brand">
+      className={`block min-w-0 rounded-xl border border-line bg-white px-5 py-[15px] text-sm font-bold shadow-card transition [overflow-wrap:anywhere] hover:border-[#BFD3C4] hover:text-brand ${end ? "text-right" : ""}`}>
       {children}
     </Link>
   );
@@ -195,10 +195,16 @@ function BulletList({ items, mark }: { items: string[]; mark: string }) {
   return (
     <ul className="flex flex-col gap-3">
       {items.map((s, i) => (
-        <li key={i} className="relative pl-[26px] text-sm leading-relaxed text-soft">
+        <li key={i} className="relative pl-[26px] text-sm leading-relaxed text-soft [overflow-wrap:anywhere]">
           <span className={`absolute left-0 ${mark === "✓" ? "font-extrabold text-brand" : "top-0.5 text-xs"}`}>{mark}</span>{s}
         </li>
       ))}
     </ul>
   );
+}
+
+/** Nom long (NB.JOURS.OUVRES.INTL) : il peut passer à la ligne après chaque point, sur mobile. */
+function Breakable({ name }: { name: string }) {
+  const parts = name.split(".");
+  return <>{parts.map((p, i) => <span key={i}>{p}{i < parts.length - 1 && <>.<wbr /></>}</span>)}</>;
 }

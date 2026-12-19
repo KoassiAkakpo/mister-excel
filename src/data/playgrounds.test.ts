@@ -73,6 +73,7 @@ describe("résultats attendus", () => {
   it("DATEDIF", () => expect(sol("DATEDIF")).toEqual([11, 42, expect.any(Number), "7 ans et 11 mois"]));
   it("FIN.MOIS", () => expect(sol("EOMONTH")).toEqual([d("2026-11-30"), d("2027-01-31"), 13, d("2027-02-28")]));
   it("NB.JOURS.OUVRES", () => expect(sol("NETWORKDAYS")).toEqual([14, 18, d("2027-02-01"), 4]));
+  it("NB.JOURS.OUVRES.INTL", () => expect(sol("NETWORKDAYS.INTL")).toEqual([13, 26, 14, d("2027-01-17")]));
 });
 
 describe("les contrôles attrapent les conditions fausses qui tombent juste", () => {
@@ -196,6 +197,14 @@ describe("les contrôles des dates", () => {
   it("dates inversées dans DATEDIF : #NOMBRE!", () => expect(value("DATEDIF", '=DATEDIF(D2;C2;"Y")', "fr")).toBe("#NUM"));
   it("30 jours au lieu de la fin du mois suivant", () => expect(passes("EOMONTH", 1, "=B3+30")).toBe(false));
   it("le 31 janvier + 1 mois tombe le 28 février", () => expect(passes("EOMONTH", 3, "=B4+30")).toBe(false));
+  it("week-end vendredi-samedi : le code 7, pas le week-end par défaut", () => {
+    expect(passes("NETWORKDAYS.INTL", 0, "=NB.JOURS.OUVRES(C2;D2)")).toBe(false);
+    expect(passes("NETWORKDAYS.INTL", 0, "=NB.JOURS.OUVRES.INTL(C2;D2;6)")).toBe(false);
+    // Le masque équivalent est une bonne réponse.
+    expect(passes("NETWORKDAYS.INTL", 0, '=NB.JOURS.OUVRES.INTL(C2;D2;"0000110")')).toBe(true);
+  });
+  it("le masque sans guillemets devient le code 11", () =>
+    expect(passes("NETWORKDAYS.INTL", 2, "=NB.JOURS.OUVRES.INTL(C4;D4;0001111)")).toBe(false));
   it("jours ouvrés : oublier les jours fériés", () => {
     expect(passes("NETWORKDAYS", 1, "=NB.JOURS.OUVRES(B3;C3)")).toBe(false);
     expect(passes("NETWORKDAYS", 2, "=SERIE.JOUR.OUVRE(B4;15)")).toBe(false);

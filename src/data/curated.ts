@@ -1012,6 +1012,54 @@ export const CURATED: Record<string, FnSheet> = {
       ["SI.NON.DISP n'existe qu'à partir d'Excel 2013. Dans un fichier partagé avec une version plus ancienne, elle affiche #NOM?.", "IFNA only exists from Excel 2013 on. In a file shared with an older version, it shows #NAME?."]
     ]
   },
+  "NETWORKDAYS.INTL": {
+    desc: ["Compte les jours ouvrés entre deux dates, avec le week-end de votre choix : vendredi-samedi, dimanche seul, ou n'importe quels jours.", "Counts the working days between two dates, with the weekend of your choice: Friday-Saturday, Sunday only, or any days you like."],
+    args: [
+      {
+        name: ["date_début", "start_date"],
+        role: ["Date de début (comptée si c'est un jour travaillé).", "Start date (counted if it's a working day)."],
+        required: true
+      },
+      {
+        name: ["date_fin", "end_date"],
+        role: ["Date de fin (comptée aussi).", "End date (counted too)."],
+        required: true
+      },
+      {
+        name: ["week-end", "weekend"],
+        role: ["Code de 1 à 7 (deux jours : 1 = samedi-dimanche, 7 = vendredi-samedi), de 11 à 17 (un jour : 11 = dimanche), ou masque \"0000011\" du lundi au dimanche. Par défaut : samedi-dimanche.", "Code 1 to 7 (two days: 1 = Saturday-Sunday, 7 = Friday-Saturday), 11 to 17 (one day: 11 = Sunday), or a \"0000011\" mask from Monday to Sunday. Default: Saturday-Sunday."]
+      },
+      {
+        name: ["jours_fériés", "holidays"],
+        role: ["Plage des jours fériés à exclure.", "Range of holidays to leave out."]
+      }
+    ],
+    examples: [
+      {
+        title: ["Un week-end le vendredi et le samedi", "A Friday-Saturday weekend"],
+        formula: ["=NB.JOURS.OUVRES.INTL(A2;B2;7)", "=NETWORKDAYS.INTL(A2,B2,7)"],
+        explanation: ["Le code 7 met le repos le vendredi et le samedi : le dimanche redevient un jour de travail.", "Code 7 puts the days off on Friday and Saturday: Sunday becomes a working day again."]
+      },
+      {
+        title: ["Ouvert six jours sur sept", "Open six days a week"],
+        formula: ["=NB.JOURS.OUVRES.INTL(A2;B2;11)", "=NETWORKDAYS.INTL(A2,B2,11)"],
+        explanation: ["Les codes 11 à 17 ne retirent qu'un seul jour : 11 pour le dimanche, 17 pour le samedi.", "Codes 11 to 17 take off a single day: 11 for Sunday, 17 for Saturday."]
+      }
+    ],
+    advanced: {
+      title: ["Un temps partiel, avec un masque", "A part-time week, with a mask"],
+      formula: ["=NB.JOURS.OUVRES.INTL(A2;B2;\"0001111\";E2:E3)", "=NETWORKDAYS.INTL(A2,B2,\"0001111\",E2:E3)"],
+      explanation: ["Les 7 chiffres vont du lundi au dimanche, 1 pour un jour de repos : ici, on travaille du lundi au mercredi. Le 30 décembre, un mercredi férié, est retiré ; le 25, un vendredi, l'était déjà.", "The 7 digits run from Monday to Sunday, 1 for a day off: here, work runs Monday to Wednesday. 30 December, a Wednesday holiday, is taken off; the 25th, a Friday, already was."]
+    },
+    tips: [
+      ["SERIE.JOUR.OUVRE.INTL fait l'inverse avec le même week-end : elle avance d'un nombre de jours ouvrés.", "WORKDAY.INTL does the reverse with the same weekend: it moves forward a number of working days."],
+      ["Samedi-dimanche avec des jours fériés ? Laissez le 3e argument vide : NB.JOURS.OUVRES.INTL(A2;B2;;E2:E3).", "Saturday-Sunday with holidays? Leave the 3rd argument empty: NETWORKDAYS.INTL(A2,B2,,E2:E3)."]
+    ],
+    pitfalls: [
+      ["Le masque doit être entre guillemets. Sans eux, 0000011 devient le nombre 11 : dimanche seul.", "The mask must be in quotes. Without them, 0000011 becomes the number 11: Sunday only."],
+      ["Un code qui n'existe pas (8, 10, 18…) donne #NOMBRE!.", "A code that doesn't exist (8, 10, 18…) gives #NUM!."]
+    ]
+  },
   ISNUMBER: {
     desc: ["Renvoie VRAI si la valeur est un nombre, FAUX sinon. Sert à vérifier avant de calculer.", "Returns TRUE if the value is a number, FALSE otherwise. Used to check before calculating."],
     args: [

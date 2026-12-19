@@ -243,6 +243,13 @@ describe("dates (numéros de série d'Excel)", () => {
     expect([n("=MOD(10;3)"), n("=MOD(-3;2)"), n("=MOD(5;0)")]).toEqual([1, 1, "#DIV0"]);
     expect(n("=ENT((DATE(2026;12;19)-DATE(1990;5;14))/365)")).toBe(36);
   });
+  it("week-ends personnalisés (.INTL)", () => {
+    const dec = (w: string) => n(`=NB.JOURS.OUVRES.INTL(DATE(2026;12;1);DATE(2026;12;31)${w})`);
+    expect([dec(""), dec(";1"), dec(";11"), dec(';"0000011"'), dec(';"0001111"'), dec(";;DATE(2026;12;25)")]).toEqual([23, 23, 27, 23, 14, 22]);
+    expect(dec(";0000011")).toBe(27); // sans guillemets : le nombre 11, dimanche seul
+    expect([dec(";8"), dec(';"1111111"'), dec(';"7"')]).toEqual(["#NUM", "#VALUE", "#VALUE"]);
+    expect(n("=SERIE.JOUR.OUVRE.INTL(DATE(2026;12;17);1;7)")).toBe(isoSerial("2026-12-20")); // jeudi → dimanche
+  });
   it("jours ouvrés", () => {
     expect(n("=NB.JOURS.OUVRES(DATE(2026;12;1);DATE(2026;12;31))")).toBe(23);
     expect(n("=NB.JOURS.OUVRES(DATE(2026;12;31);DATE(2026;12;1))")).toBe(-23);

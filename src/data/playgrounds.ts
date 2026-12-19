@@ -1020,5 +1020,49 @@ export const PLAYGROUNDS: Record<string, PlaygroundDef> = {
         probes: [{ C2: "2026-12-20" }]
       }
     ]
+  },
+  "NETWORKDAYS.INTL": {
+    result: "E2",
+    resultLabel: ["Résultat", "Result"],
+    dates: "CDF",
+    rows: [
+      [["Équipe", "Team"], ["Jours de repos", "Days off"], ["Début", "Start"], ["Fin", "End"], null, ["Jours fériés", "Holidays"]],
+      [["Équipe partenaire", "Partner team"], ["Vendredi et samedi", "Friday and Saturday"], "2026-12-01", "2026-12-18", null, "2026-12-25"],
+      [["Boutique", "Shop"], ["Dimanche", "Sunday"], "2026-12-01", "2026-12-31", null, "2027-01-01"],
+      [["Temps partiel", "Part-time"], ["Jeudi au dimanche", "Thursday to Sunday"], "2026-12-01", "2026-12-31"],
+      [["Projet partenaire", "Partner project"], ["Vendredi et samedi", "Friday and Saturday"], "2027-01-06"]
+    ],
+    challenges: [
+      {
+        task: ["L'équipe partenaire se repose le vendredi et le samedi. Combien de jours travaille-t-elle du début (C2) à la fin (D2) ?", "The partner team rests on Friday and Saturday. How many days does it work from start (C2) to end (D2)?"],
+        hint: ["Le 3e argument choisit le week-end. Les codes vont de 1 (samedi-dimanche) à 7 (vendredi-samedi) : NB.JOURS.OUVRES.INTL(C2;D2;7).", "The 3rd argument picks the weekend. Codes run from 1 (Saturday-Sunday) to 7 (Friday-Saturday): NETWORKDAYS.INTL(C2,D2,7)."],
+        solution: ["=NB.JOURS.OUVRES.INTL(C2;D2;7)", "=NETWORKDAYS.INTL(C2,D2,7)"],
+        mustUse: "NETWORKDAYS.INTL",
+        probes: [{ C2: "2026-12-07" }]
+      },
+      {
+        task: ["La boutique (ligne 3) ne ferme que le dimanche. Combien de jours ouvre-t-elle, sans compter les jours fériés de F2:F3 ?", "The shop (row 3) only closes on Sunday. How many days does it open, leaving out the holidays in F2:F3?"],
+        hint: ["Pour un seul jour de repos, les codes vont de 11 (dimanche) à 17 (samedi). Les jours fériés viennent en 4e argument : NB.JOURS.OUVRES.INTL(C3;D3;11;F2:F3).", "For a single day off, codes run from 11 (Sunday) to 17 (Saturday). Holidays come as the 4th argument: NETWORKDAYS.INTL(C3,D3,11,F2:F3)."],
+        solution: ["=NB.JOURS.OUVRES.INTL(C3;D3;11;F2:F3)", "=NETWORKDAYS.INTL(C3,D3,11,F2:F3)"],
+        mustUse: "NETWORKDAYS.INTL",
+        probes: [{ F2: "2026-12-27" }]
+      },
+      {
+        task: ["Le temps partiel (ligne 4) travaille du lundi au mercredi. Combien de jours de travail compte-t-il ?", "The part-timer (row 4) works Monday to Wednesday. How many working days are there?"],
+        hint: ["Aucun code ne prévoit 4 jours de repos : écrivez un masque de 7 chiffres, du lundi au dimanche, 1 pour un jour de repos. Entre guillemets : \"0001111\".", "No code covers 4 days off: write a 7-digit mask, Monday to Sunday, 1 for a day off. In quotes: \"0001111\"."],
+        solution: ["=NB.JOURS.OUVRES.INTL(C4;D4;\"0001111\")", "=NETWORKDAYS.INTL(C4,D4,\"0001111\")"],
+        mustUse: "NETWORKDAYS.INTL",
+        probes: [{ D4: "2026-12-15" }]
+      },
+      {
+        task: ["Le projet partenaire (ligne 5) démarre le 06/01/2027 et demande 7 jours ouvrés, avec un repos le vendredi et le samedi. Quelle est la date de remise ?", "The partner project (row 5) starts on 01/06/2027 and takes 7 working days, with Friday and Saturday off. What's the due date?"],
+        hint: ["SERIE.JOUR.OUVRE.INTL avance de N jours ouvrés avec le week-end de votre choix : SERIE.JOUR.OUVRE.INTL(C5;7;7). Remarquez le jour obtenu : un dimanche, jour travaillé pour cette équipe.", "WORKDAY.INTL moves forward N working days with the weekend of your choice: WORKDAY.INTL(C5,7,7). Notice the day you get: a Sunday, a working day for this team."],
+        solution: ["=SERIE.JOUR.OUVRE.INTL(C5;7;7)", "=WORKDAY.INTL(C5,7,7)"],
+        mustUse: "WORKDAY.INTL",
+        bonus: true,
+        date: true,
+        probes: [{ C5: "2027-01-04" }]
+      }
+    ]
   }
 };

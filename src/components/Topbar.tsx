@@ -28,7 +28,7 @@ export default function Topbar() {
 
   return (
     <header className="mb-6 flex items-center justify-between gap-4 border-b border-line pt-4 pb-3.5 md:mb-7 md:pt-[18px] md:pb-4">
-      <nav className="min-w-0 text-[13.5px] leading-relaxed text-muted md:text-[14.5px]">
+      <nav className="min-w-0 text-[13.5px] leading-relaxed text-muted [overflow-wrap:anywhere] md:text-[14.5px]">
         {crumbs.map((c, i) => (
           <Fragment key={i}>
             {i > 0 && <span className="mx-2 text-[#B7C0B4]">/</span>}

@@ -733,7 +733,46 @@ function makeEngine(lang: Lang) {
     for (const x of isRange(v) ? v.vals.flat() : [v]) if (x !== null && x !== "") out.add(dateArg(x, label));
     return out;
   }
-  const workday = (s: number, H: Set<number>) => { const w = dayOfWeek(s); return w !== 0 && w !== 6 && !H.has(s); };
+  /** Jours de week-end, indexés comme dayOfWeek (0 = dimanche). Par défaut : samedi et dimanche. */
+  type Weekend = boolean[];
+  const SAT_SUN: Weekend = [true, false, false, false, false, false, true];
+  /** Le week-end des fonctions .INTL : un code (1 = samedi-dimanche … 7 = vendredi-samedi, 11 = dimanche seul … 17 = samedi seul)
+      ou 7 chiffres du lundi au dimanche, 1 = jour de repos ("0000011" = samedi et dimanche). */
+  function weekendArg(v: Value | undefined, label: string): Weekend {
+    const x = v === undefined ? null : scalar(v);
+    if (x === null) return SAT_SUN;
+    // Un texte est toujours un masque de 7 jours, même "0000011" qui ressemble à un nombre.
+    if (typeof x === "string") {
+      if (!/^[01]{7}$/.test(x) || x === "1111111") throw new XlErr("VALUE", bi(
+        `${label} : « ${x} » n'est pas un week-end valable. Écrivez 7 chiffres 0 ou 1, du lundi au dimanche (1 = repos), par exemple "0000011", avec au moins un jour travaillé.`,
+        `${label}: "${x}" isn't a valid weekend. Write 7 digits, 0 or 1, from Monday to Sunday (1 = day off), e.g. "0000011", with at least one working day.`));
+      return [x[6] === "1", ...[...x.slice(0, 6)].map((c) => c === "1")];
+    }
+    const k = Math.trunc(toNum(x));
+    // 0001111 tapé sans guillemets devient le nombre 1111 : on explique plutôt qu'un « code 1111 ».
+    if (typeof x === "number" && x > 17 && /^[01]+$/.test(String(x))) throw new XlErr("NUM", bi(
+      `${label} : ${toStr(x)} ressemble à un masque de week-end écrit sans guillemets, et Excel l'a lu comme un nombre. Mettez les 7 chiffres entre guillemets, par exemple "0001111".`,
+      `${label}: ${toStr(x)} looks like a weekend mask written without quotes, and Excel read it as a number. Put the 7 digits in quotes, e.g. "0001111".`));
+    const W = Array<boolean>(7).fill(false);
+    if (k >= 1 && k <= 7) { W[(k + 5) % 7] = true; W[(k + 6) % 7] = true; return W; }
+    if (k >= 11 && k <= 17) { W[k - 11] = true; return W; }
+    throw new XlErr("NUM", bi(
+      `${label} : le code de week-end ${toStr(k)} n'existe pas. Utilisez 1 à 7 pour deux jours (1 = samedi-dimanche, 7 = vendredi-samedi) ou 11 à 17 pour un seul (11 = dimanche).`,
+      `${label}: weekend code ${toStr(k)} doesn't exist. Use 1 to 7 for two days (1 = Saturday-Sunday, 7 = Friday-Saturday) or 11 to 17 for one (11 = Sunday).`));
+  }
+  const workday = (s: number, H: Set<number>, W: Weekend = SAT_SUN) => !W[dayOfWeek(s)] && !H.has(s);
+  function countWorkdays(s: number, e: number, H: Set<number>, W: Weekend) {
+    const [lo, hi] = s <= e ? [s, e] : [e, s];
+    let n = 0;
+    for (let d = lo; d <= hi; d++) if (workday(d, H, W)) n++;
+    return s <= e ? n : -n;
+  }
+  function addWorkdays(start: number, k: number, H: Set<number>, W: Weekend, label: string) {
+    let d = start;
+    const step = k < 0 ? -1 : 1;
+    for (let left = Math.abs(k); left > 0;) { d += step; if (workday(d, H, W)) left--; }
+    return outDate(d, label);
+  }
   /** Mois entiers entre deux dates (DATEDIF "M"). */
   function fullMonths(a: number, b: number) {
     const A = ymdOf(a), B = ymdOf(b);
@@ -798,19 +837,14 @@ function makeEngine(lang: Lang) {
       if (type >= 12 && type <= 16) return ((w - (type - 10) + 7) % 7) + 1;
       throw new XlErr("NUM", bi(`${label} : le type doit valoir 1 (dimanche = 1), 2 (lundi = 1) ou 3 (lundi = 0).`, `${label}: the type must be 1 (Sunday = 1), 2 (Monday = 1) or 3 (Monday = 0).`));
     } },
-    NETWORKDAYS: { min: 2, max: 3, f: (a: Value[], label: string) => {
-      const s = dateArg(a[0], label), e = dateArg(a[1], label), H = holidays(a[2], label);
-      const [lo, hi] = s <= e ? [s, e] : [e, s];
-      let n = 0;
-      for (let d = lo; d <= hi; d++) if (workday(d, H)) n++;
-      return s <= e ? n : -n;
-    } },
-    WORKDAY: { min: 2, max: 3, f: (a: Value[], label: string) => {
-      let d = dateArg(a[0], label);
-      const k = Math.trunc(toNum(scalar(a[1]))), H = holidays(a[2], label), step = k < 0 ? -1 : 1;
-      for (let left = Math.abs(k); left > 0;) { d += step; if (workday(d, H)) left--; }
-      return outDate(d, label);
-    } },
+    NETWORKDAYS: { min: 2, max: 3, f: (a: Value[], label: string) =>
+      countWorkdays(dateArg(a[0], label), dateArg(a[1], label), holidays(a[2], label), SAT_SUN) },
+    "NETWORKDAYS.INTL": { min: 2, max: 4, f: (a: Value[], label: string) =>
+      countWorkdays(dateArg(a[0], label), dateArg(a[1], label), holidays(a[3], label), weekendArg(a[2], label)) },
+    WORKDAY: { min: 2, max: 3, f: (a: Value[], label: string) =>
+      addWorkdays(dateArg(a[0], label), Math.trunc(toNum(scalar(a[1]))), holidays(a[2], label), SAT_SUN, label) },
+    "WORKDAY.INTL": { min: 2, max: 4, f: (a: Value[], label: string) =>
+      addWorkdays(dateArg(a[0], label), Math.trunc(toNum(scalar(a[1]))), holidays(a[3], label), weekendArg(a[2], label), label) },
   } satisfies Record<string, FnImpl>);
 
   function argCountMsg(label: string, spec: FnImpl, k: number) {
