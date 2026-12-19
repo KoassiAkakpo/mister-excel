@@ -8,5 +8,6 @@ export const paths = {
   /** Fiche d'une fonction ouverte comme étape d'un parcours pratique. */
   trackStep: (en: string, track: string) => `/fonctions/${encodeURIComponent(en)}?parcours=${track}`,
   translator: "/traducteur",
+  progress: "/progression",
   errors: (id?: string) => (id ? `/erreurs?e=${id}` : "/erreurs"),
 };

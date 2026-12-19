@@ -71,6 +71,9 @@ export function SidebarBody() {
         <NavLink to={paths.learning} className={({ isActive }) => navClass(isActive)}>
           <span className="w-5 text-center text-[15px]">🧭</span>{t("navPaths")}
         </NavLink>
+        <NavLink to={paths.progress} className={({ isActive }) => navClass(isActive)}>
+          <span className="w-5 text-center text-[15px]">📈</span>{t("navProgress")}
+        </NavLink>
         <NavLink to={paths.translator} className={({ isActive }) => navClass(isActive)}>
           <span className="w-5 text-center text-[15px]">🔁</span>{t("navTranslator")}
         </NavLink>

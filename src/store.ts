@@ -15,6 +15,8 @@ interface AppState {
   toggleFav: (en: string) => void;
   markSeen: (en: string) => void;
   markSolved: (en: string, challenge: number) => void;
+  /** Remplace la progression (après une fusion faite par lib/progressFile, ou pour tout effacer). */
+  setProgress: (d: Pick<AppState, "favs" | "seen" | "solved">) => void;
 }
 
 export const useApp = create<AppState>()(persist((set) => ({
@@ -29,6 +31,7 @@ export const useApp = create<AppState>()(persist((set) => ({
     const cur = s.solved[en] ?? [];
     return cur.includes(i) ? s : { solved: { ...s.solved, [en]: [...cur, i].sort((a, b) => a - b) } };
   }),
+  setProgress: ({ favs, seen, solved }) => set({ favs, seen, solved }),
 }), { name: "misterexcel", version: 1 }));
 
 /* ---------- Notifications éphémères ---------- */

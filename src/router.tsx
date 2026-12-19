@@ -13,6 +13,7 @@ const pages = {
   track: lazyPage(() => import("./pages/TrackPage")),
   translator: lazyPage(() => import("./pages/TranslatorPage")),
   errors: lazyPage(() => import("./pages/ErrorsPage")),
+  progress: lazyPage(() => import("./pages/ProgressPage")),
 };
 
 export function preloadPages() {
@@ -34,6 +35,7 @@ export const router = createBrowserRouter([
           { path: "parcours/:id", element: <pages.track.Page /> },
           { path: "traducteur", element: <pages.translator.Page /> },
           { path: "erreurs", element: <pages.errors.Page /> },
+          { path: "progression", element: <pages.progress.Page /> },
           { path: "*", element: <Navigate to="/" replace /> },
         ],
       },
