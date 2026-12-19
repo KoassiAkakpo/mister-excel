@@ -475,9 +475,9 @@ export const CURATED: Record<string, FnSheet> = {
       }
     ],
     advanced: {
-      title: ["Assemblage vertical avec JOINTEXTE", "Vertical assembly with TEXTJOIN"],
-      formula: ["=JOINTEXTE(\", \";VRAI;A2:A5)", "=TEXTJOIN(\", \",TRUE,A2:A5)"],
-      explanation: ["JOINTEXTE ajoute un séparateur et ignore les vides.", "TEXTJOIN adds a separator and skips empties."]
+      title: ["Assemblage vertical avec JOINDRE.TEXTE", "Vertical assembly with TEXTJOIN"],
+      formula: ["=JOINDRE.TEXTE(\", \";VRAI;A2:A5)", "=TEXTJOIN(\", \",TRUE,A2:A5)"],
+      explanation: ["JOINDRE.TEXTE ajoute un séparateur et ignore les vides.", "TEXTJOIN adds a separator and skips empties."]
     },
     tips: [
       ["CONCAT accepte des plages entières là où CONCATENER demandait cellule par cellule.", "CONCAT accepts whole ranges where CONCATENATE needed cell by cell."]
@@ -508,20 +508,20 @@ export const CURATED: Record<string, FnSheet> = {
     examples: [
       {
         title: ["Liste de prénoms", "First-name list"],
-        formula: ["=JOINTEXTE(\", \";VRAI;A2:A5)", "=TEXTJOIN(\", \",TRUE,A2:A5)"],
+        formula: ["=JOINDRE.TEXTE(\", \";VRAI;A2:A5)", "=TEXTJOIN(\", \",TRUE,A2:A5)"],
         explanation: ["« Léa, Hugo, Mia » en une cellule.", "\"Léa, Hugo, Mia\" in one cell."]
       }
     ],
     advanced: {
       title: ["Filtré + joint", "Filtered + joined"],
-      formula: ["=JOINTEXTE(\", \";VRAI;FILTRE(A2:A20;B2:B20=\"Actif\"))", "=TEXTJOIN(\", \",TRUE,FILTER(A2:A20,B2:B20=\"Active\"))"],
+      formula: ["=JOINDRE.TEXTE(\", \";VRAI;FILTRE(A2:A20;B2:B20=\"Actif\"))", "=TEXTJOIN(\", \",TRUE,FILTER(A2:A20,B2:B20=\"Active\"))"],
       explanation: ["Ne joint que les lignes actives.", "Joins only the active rows."]
     },
     tips: [
       ["Le séparateur peut être un saut de ligne : CAR(10).", "The separator can be a line break: CHAR(10)."]
     ],
     pitfalls: [
-      ["JOINTEXTE exige Excel 2019+ ou Microsoft 365.", "TEXTJOIN needs Excel 2019+ or Microsoft 365."]
+      ["JOINDRE.TEXTE exige Excel 2019+ ou Microsoft 365.", "TEXTJOIN needs Excel 2019+ or Microsoft 365."]
     ]
   },
   TODAY: {
@@ -623,7 +623,7 @@ export const CURATED: Record<string, FnSheet> = {
     ],
     advanced: {
       title: ["Record par catégorie", "Record per category"],
-      formula: ["=MAX.SI.ENS(B2:B100;A2:A100;\"Paris\")", "=MAXIFS(B2:B100,A2:A100,\"Paris\")"],
+      formula: ["=MAX.SI(B2:B100;A2:A100;\"Paris\")", "=MAXIFS(B2:B100,A2:A100,\"Paris\")"],
       explanation: ["Le maximum ne concerne que Paris.", "The maximum only within Paris."]
     },
     tips: [
@@ -655,7 +655,7 @@ export const CURATED: Record<string, FnSheet> = {
     ],
     advanced: {
       title: ["Minimum hors zéros", "Minimum excluding zeros"],
-      formula: ["=MIN.SI.ENS(B2:B100;B2:B100;\">0\")", "=MINIFS(B2:B100,B2:B100,\">0\")"],
+      formula: ["=MIN.SI(B2:B100;B2:B100;\">0\")", "=MINIFS(B2:B100,B2:B100,\">0\")"],
       explanation: ["Ignore les zéros qui faussent souvent le minimum.", "Ignores zeros that often spoil the minimum."]
     },
     tips: [
@@ -806,7 +806,7 @@ export const CURATED: Record<string, FnSheet> = {
     ],
     advanced: {
       title: ["Filtre + tri + joint", "Filter + sort + join"],
-      formula: ["=JOINTEXTE(\", \";VRAI;TRIER(FILTRE(A2:A100;B2:B100=\"Actif\")))", "=TEXTJOIN(\", \",TRUE,SORT(FILTER(A2:A100,B2:B100=\"Active\")))"],
+      formula: ["=JOINDRE.TEXTE(\", \";VRAI;TRIER(FILTRE(A2:A100;B2:B100=\"Actif\")))", "=TEXTJOIN(\", \",TRUE,SORT(FILTER(A2:A100,B2:B100=\"Active\")))"],
       explanation: ["La chaîne complète des tableaux dynamiques.", "The full dynamic-array chain."]
     },
     tips: [
@@ -1334,13 +1334,13 @@ export const CURATED: Record<string, FnSheet> = {
     examples: [
       {
         title: ["Pub vs ventes", "Ads vs sales"],
-        formula: ["=COEFFICIENT(A2:A12;B2:B12)", "=CORREL(A2:A12,B2:B12)"],
+        formula: ["=COEFFICIENT.CORRELATION(A2:A12;B2:B12)", "=CORREL(A2:A12,B2:B12)"],
         explanation: ["0,85 : forte relation positive.", "0.85: strong positive relationship."]
       }
     ],
     advanced: {
       title: ["Matrice de corrélations", "Correlation matrix"],
-      formula: ["=COEFFICIENT($A$2:$A$12;B$2:B$12)", "=CORREL($A$2:$A$12,B$2:B$12)"],
+      formula: ["=COEFFICIENT.CORRELATION($A$2:$A$12;B$2:B$12)", "=CORREL($A$2:$A$12,B$2:B$12)"],
       explanation: ["Références mixtes : toute la matrice en un glissement.", "Mixed references: the whole matrix in one fill."]
     },
     tips: [
@@ -1366,17 +1366,17 @@ export const CURATED: Record<string, FnSheet> = {
     examples: [
       {
         title: ["Dispersion des notes", "Grade spread"],
-        formula: ["=ECARTYPE.S(B2:B8)", "=STDEV.S(B2:B8)"],
+        formula: ["=ECARTYPE.STANDARD(B2:B8)", "=STDEV.S(B2:B8)"],
         explanation: ["Écart moyen autour de la moyenne.", "Average deviation around the mean."]
       }
     ],
     advanced: {
       title: ["Coefficient de variation", "Coefficient of variation"],
-      formula: ["=ECARTYPE.S(B2:B8)/MOYENNE(B2:B8)", "=STDEV.S(B2:B8)/AVERAGE(B2:B8)"],
+      formula: ["=ECARTYPE.STANDARD(B2:B8)/MOYENNE(B2:B8)", "=STDEV.S(B2:B8)/AVERAGE(B2:B8)"],
       explanation: ["Dispersion relative, comparable entre séries.", "Relative spread, comparable across series."]
     },
     tips: [
-      ["ECARTYPE.S pour un échantillon ; ECARTYPE.P si population complète.", "STDEV.S for a sample; STDEV.P for a full population."]
+      ["ECARTYPE.STANDARD pour un échantillon ; ECARTYPE.PEARSON si population complète.", "STDEV.S for a sample; STDEV.P for a full population."]
     ],
     pitfalls: [
       ["Choisir .S ou .P change peu dès 30 points, mais tranchez en connaissance de cause.", "Choosing .S vs .P matters little past 30 points, but choose knowingly."]

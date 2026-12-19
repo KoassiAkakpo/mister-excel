@@ -308,7 +308,7 @@ export const GENERIC_TIPS: Record<CatKey, Bi[]> = {
   ],
   info: [
     ["Ces tests sont parfaits dans FILTRE pour nettoyer en amont.", "These tests are perfect inside FILTER for upstream cleaning."],
-    ["Combinez ESTNUM + VALEUR pour sécuriser les imports texte.", "Combine ISNUMBER + VALUE to secure text imports."]
+    ["Combinez ESTNUM + CNUM pour sécuriser les imports texte.", "Combine ISNUMBER + VALUE to secure text imports."]
   ],
   ingenierie: [
     ["Ces fonctions servent surtout en calcul scientifique et conversion.", "These functions mostly serve scientific computing and conversion."],

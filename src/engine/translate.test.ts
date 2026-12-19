@@ -12,7 +12,12 @@ const PAIRS: [string, string][] = [
   ["=AUJOURDHUI()-$B$2", "=TODAY()-$B$2"],
   ["=SOMME.SI.ENS(C:C;A:A;\"<>Paris\";B:B;\">1000\")", "=SUMIFS(C:C,A:A,\"<>Paris\",B:B,\">1000\")"],
   ["=SI(ESTERREUR(A1);#N/A;A1)", "=IF(ISERROR(A1),#N/A,A1)"],
-  ["=TRI.MODIFIE(B2:B6;0,05;0,08)", "=MIRR(B2:B6,0.05,0.08)"],
+  ["=TRIM(B2:B6;0,05;0,08)", "=MIRR(B2:B6,0.05,0.08)"],
+  ["=SUPPRESPACE(A2)", "=TRIM(A2)"],
+  ["=VAR.P(B2:B9)+VAR.P.N(B2:B9)", "=VARP(B2:B9)+VAR.P(B2:B9)"],
+  ['=JOINDRE.TEXTE(", ";VRAI;A2:A5)', '=TEXTJOIN(", ",TRUE,A2:A5)'],
+  ["=ECARTYPE.STANDARD(B2:B8)/MOYENNE(B2:B8)", "=STDEV.S(B2:B8)/AVERAGE(B2:B8)"],
+  ['=MAX.SI(B2:B100;A2:A100;"Paris")', '=MAXIFS(B2:B100,A2:A100,"Paris")'],
 ];
 
 describe("traduction", () => {
@@ -50,10 +55,8 @@ describe("notes", () => {
     expect(translateFormula("=SOMME({1;2;3})", "fr").notes.map((n) => n.kind)).toContain("array");
     expect(translateFormula("=SOMME(A1,B1)", "fr").notes.map((n) => n.kind)).toContain("mixedSep");
   });
-  it("choisit la version moderne d'un nom français ambigu", () => {
-    const t = translateFormula("=TEST.T(A1:A5;B1:B5;2;1)", "fr");
-    expect(t.text).toBe("=T.TEST(A1:A5,B1:B5,2,1)");
-    expect(t.notes[0]).toMatchObject({ kind: "ambiguous", chosen: "T.TEST", others: ["TTEST"] });
+  it("aucun nom français ne désigne deux fonctions", () => {
+    expect(translateFormula("=T.TEST(A1:A5;B1:B5;2;1)+TEST.STUDENT(A1:A5;B1:B5;2;1)", "fr").notes).toEqual([]);
   });
   it("recense les fonctions traduites", () => {
     expect(translateFormula("=SI(SOMME(A1:A3)>0;SOMME(A1);0)", "fr").functions)
