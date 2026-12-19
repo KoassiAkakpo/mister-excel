@@ -253,6 +253,139 @@ export const TRACKS: Track[] = [
       ],
     },
   },
+  {
+    id: "texte",
+    icon: "🧹",
+    color: "#C2410C",
+    bg: "#FCEBE1",
+    title: ["Nettoyer du texte, pas à pas", "Cleaning text, step by step"],
+    desc: [
+      "Remettre d'aplomb des noms, des codes et des numéros saisis à la main : espaces, majuscules, découpage, remplacements. Cinq bacs à sable.",
+      "Fix names, codes and numbers typed by hand: spaces, capitals, splitting, replacing. Five sandboxes.",
+    ],
+    steps: [
+      {
+        fn: "TRIM",
+        why: [
+          "Les données saisies à la main ou exportées arrivent rarement propres. Premier réflexe : les espaces en trop. On ne les voit pas, mais pour Excel, « Dakar » et « Dakar » suivi d'une espace sont deux textes différents.",
+          "Data typed by hand or exported rarely arrives clean. First reflex: extra spaces. You can't see them, but to Excel, \"Dakar\" and \"Dakar\" followed by a space are two different texts.",
+        ],
+        learn: [
+          ["Retirer les espaces au début, à la fin et en double", "Remove spaces at the start, at the end and doubled ones"],
+          ["Repérer les saisies à nettoyer avec SI", "Spot entries that need cleaning with IF"],
+          ["Mesurer un texte avec NBCAR", "Measure a text with LEN"],
+        ],
+      },
+      {
+        fn: "PROPER",
+        why: [
+          "Les espaces sont partis, reste la casse : « aminata DIOP ». NOMPROPRE et MAJUSCULE remettent chaque nom au même format, et l'opérateur & réunit les morceaux.",
+          "The spaces are gone, the capitals remain: \"aminata DIOP\". PROPER and UPPER put every name in the same format, and the & operator joins the pieces.",
+        ],
+        learn: [
+          ["Mettre une majuscule au début de chaque mot", "Capitalize the start of each word"],
+          ["Assembler un prénom et un nom avec &", "Join a first and last name with &"],
+          ["Combiner NOMPROPRE et MAJUSCULE pour un badge", "Combine PROPER and UPPER for a name badge"],
+        ],
+      },
+      {
+        fn: "LEFT",
+        why: [
+          "Après avoir réparé un texte, on apprend à le découper. GAUCHE et DROITE gardent le début ou la fin. Quand la longueur varie d'une ligne à l'autre, TROUVE permet de couper au bon endroit.",
+          "After fixing a text, you learn to split it. LEFT and RIGHT keep the start or the end. When the length varies from one row to the next, FIND lets you cut in the right place.",
+        ],
+        learn: [
+          ["Garder les premiers ou les derniers caractères", "Keep the first or last characters"],
+          ["Couper avant un séparateur avec TROUVE", "Cut before a separator with FIND"],
+          ["Transformer le texte obtenu en nombre avec CNUM", "Turn the resulting text into a number with VALUE"],
+        ],
+      },
+      {
+        fn: "MID",
+        why: [
+          "Et quand le morceau est au milieu ? STXT part d'une position et prend un certain nombre de caractères. Avec TROUVE, elle va chercher ce qui se cache entre deux repères, comme le nom dans une adresse e-mail.",
+          "And when the piece is in the middle? MID starts at a position and takes a number of characters. With FIND, it gets what's hidden between two markers, like the name in an email address.",
+        ],
+        learn: [
+          ["Extraire un morceau à position fixe", "Extract a piece at a fixed position"],
+          ["Prendre tout ce qui suit un repère", "Take everything after a marker"],
+          ["Extraire ce qui se trouve entre deux repères", "Extract what sits between two markers"],
+        ],
+      },
+      {
+        fn: "SUBSTITUTE",
+        why: [
+          "Dernier outil : remplacer. SUBSTITUE change ou retire un caractère partout dans le texte : tirets, unités, espaces insécables. Un « 1250 FCFA » redevient ainsi un nombre qu'on peut additionner.",
+          "Last tool: replacing. SUBSTITUTE changes or removes a character throughout the text: dashes, units, non-breaking spaces. That's how \"1250 FCFA\" becomes a number again that you can add up.",
+        ],
+        learn: [
+          ["Remplacer ou retirer un caractère partout", "Replace or remove a character everywhere"],
+          ["Compter les occurrences avec NBCAR", "Count occurrences with LEN"],
+          ["Transformer un montant saisi en texte en vrai nombre", "Turn an amount typed as text into a real number"],
+        ],
+      },
+    ],
+    compare: {
+      title: ["Le bilan : quel outil pour quel problème ?", "The takeaway: which tool for which problem?"],
+      cols: [["SUPPRESPACE", "TRIM"], ["NOMPROPRE", "PROPER"], ["GAUCHE · DROITE", "LEFT · RIGHT"], ["STXT", "MID"], ["SUBSTITUE", "SUBSTITUTE"]],
+      rows: [
+        {
+          label: ["Ce qu'elle fait", "What it does"],
+          cells: [
+            ["info", ["Retire les espaces en trop", "Removes extra spaces"]],
+            ["info", ["Une majuscule à chaque mot", "A capital for each word"]],
+            ["info", ["Garde le début ou la fin", "Keeps the start or the end"]],
+            ["info", ["Garde un morceau du milieu", "Keeps a piece from the middle"]],
+            ["info", ["Remplace un texte par un autre", "Replaces a text with another"]],
+          ],
+        },
+        {
+          label: ["Besoin de TROUVE si la longueur varie", "Needs FIND if the length varies"],
+          cells: [
+            ["info", ["Non", "No"]],
+            ["info", ["Non", "No"]],
+            ["mid", ["Oui, pour couper au séparateur", "Yes, to cut at the separator"]],
+            ["mid", ["Oui, pour le départ et la longueur", "Yes, for the start and the length"]],
+            ["yes", ["Non, elle cherche toute seule", "No, it searches on its own"]],
+          ],
+        },
+        {
+          label: ["Le résultat est un nombre", "The result is a number"],
+          cells: [
+            ["info", ["Non, du texte", "No, text"]],
+            ["info", ["Non, du texte", "No, text"]],
+            ["no", ["Jamais : ajoutez CNUM", "Never: add VALUE"]],
+            ["no", ["Jamais : ajoutez CNUM", "Never: add VALUE"]],
+            ["no", ["Jamais : ajoutez CNUM", "Never: add VALUE"]],
+          ],
+        },
+        {
+          label: ["Version moderne (Excel 2024, Microsoft 365)", "Modern version (Excel 2024, Microsoft 365)"],
+          cells: [
+            ["info", ["Aucune", "None"]],
+            ["info", ["Aucune", "None"]],
+            ["yes", ["TEXTE.AVANT, TEXTE.APRES", "TEXTBEFORE, TEXTAFTER"]],
+            ["yes", ["TEXTE.APRES puis TEXTE.AVANT", "TEXTAFTER then TEXTBEFORE"]],
+            ["info", ["Aucune", "None"]],
+          ],
+        },
+        {
+          label: ["Le piège à connaître", "The trap to know"],
+          cells: [
+            ["mid", ["L'espace insécable du web, CAR(160)", "The web's non-breaking space, CHAR(160)"]],
+            ["mid", ["« de la » devient « De La »", "\"de la\" becomes \"De La\""]],
+            ["mid", ["Une longueur qui change d'une ligne à l'autre", "A length that changes from row to row"]],
+            ["mid", ["Calculer la longueur entre deux repères", "Working out the length between two markers"]],
+            ["mid", ["Les majuscules comptent", "Case matters"]],
+          ],
+        },
+      ],
+      advice: [
+        "Réparez d'abord : SUPPRESPACE pour les espaces, SUBSTITUE pour les caractères parasites, NOMPROPRE pour la casse. Découpez ensuite : GAUCHE, DROITE ou STXT, avec TROUVE dès que la longueur varie. Avec Excel 2024 ou Microsoft 365, TEXTE.AVANT et TEXTE.APRES évitent de compter. Une fois la colonne propre, collez-la en valeurs : RECHERCHEV et NB.SI trouveront enfin ce que vous cherchez.",
+        "Fix first: TRIM for spaces, SUBSTITUTE for stray characters, PROPER for capitals. Then split: LEFT, RIGHT or MID, with FIND as soon as the length varies. With Excel 2024 or Microsoft 365, TEXTBEFORE and TEXTAFTER save you the counting. Once the column is clean, paste it as values: VLOOKUP and COUNTIF will finally find what you're looking for.",
+      ],
+    },
+  },
 ];
 
 export const TRACK_BY_ID: Record<string, Track> = Object.fromEntries(TRACKS.map((tr) => [tr.id, tr]));
