@@ -89,7 +89,7 @@ describe("erreurs pédagogiques", () => {
     ["=D2+1", /circulaire/],
     ["=SOMME(C2:D9)", /circulaire/],
     ["=A2:A9", /toute une plage/],
-    ["=RECHERCHEX(1;A2:A9;C2:C9)", /pas encore la calculer/],
+    ["=INDEX(A2:A9;1)", /pas encore la calculer/],
   ])("%s", (f, re) => expect(message(f)).toMatch(re));
   it("affiche les codes d'erreur Excel", () => {
     expect(calc("=C2/0")).toBe("#DIV/0!");
@@ -110,5 +110,44 @@ describe("barre de formule", () => {
   it("sait quand un clic sur la feuille insère une référence", () => {
     expect(canInsertRef("=SOMME.SI(", 10)).toBe(true);
     expect(canInsertRef("=SOMME.SI(A2", 12)).toBe(false);
+  });
+});
+
+describe("RECHERCHEV et RECHERCHEX", () => {
+  /* Feuille SOMME.SI : A Ville, B Produit, C Montant (lignes 2 à 9). */
+  it("RECHERCHEV exacte, approchée, et 4e argument vide", () => {
+    expect(calc('=RECHERCHEV("Lille";A2:C9;3;FAUX)')).toBe("610");
+    expect(calc('=RECHERCHEV("Lille";A2:C9;3;)')).toBe("610");
+    expect(calc('=RECHERCHEV("lyon";A2:C9;2;0)')).toBe("Thé");
+    expect(calc('=RECHERCHEV("Ly*";A2:C9;3;FAUX)')).toBe("840");
+    expect(calc('=RECHERCHEV("Nice";A2:C9;3;FAUX)')).toBe("#N/A");
+    expect(message('=RECHERCHEV("Nice";A2:C9;3;FAUX)')).toMatch(/« Nice » est introuvable dans A2:A9/);
+    expect(calc('=RECHERCHEV("Lille";A2:C9;4;FAUX)')).toBe("#REF!");
+    expect(message('=RECHERCHEV("Lille";A2:C9;4;FAUX)')).toMatch(/n'a que 3 colonne/);
+  });
+  it("RECHERCHEV approchée : la dernière valeur inférieure ou égale", () => {
+    expect(calc("=RECHERCHEV(1000;C2:C3;1)")).toBe("840"); // C2:C3 = 1250, 840 : 840 est la seule valeur ≤ 1000
+    expect(calc("=RECHERCHEV(500;C2:C3;1)")).toBe("#N/A");
+    expect(message("=RECHERCHEV(500;C2:C3;1)")).toMatch(/inférieure ou égale à 500/);
+  });
+  it("RECHERCHEX : valeur, gauche, introuvable, dernier, jokers", () => {
+    expect(calc('=RECHERCHEX("Lille";A2:A9;C2:C9)')).toBe("610");
+    expect(calc('=RECHERCHEX(610;C2:C9;A2:A9)')).toBe("Lille");
+    expect(calc('=RECHERCHEX("Nice";A2:A9;C2:C9;"Aucune")')).toBe("Aucune");
+    expect(calc('=RECHERCHEX("Nice";A2:A9;C2:C9)')).toBe("#N/A");
+    expect(calc('=RECHERCHEX("Paris";A2:A9;C2:C9;;;-1)')).toBe("480");
+    expect(calc('=RECHERCHEX("Li*";A2:A9;C2:C9;;2)')).toBe("610");
+    expect(calc('=RECHERCHEX("Li*";A2:A9;C2:C9)')).toBe("#N/A");
+    expect(calc('=RECHERCHEX(900;C2:C9;A2:A9;;-1)')).toBe("Lyon");
+    expect(calc('=RECHERCHEX(900;C2:C9;A2:A9;;1)')).toBe("Lyon");
+    expect(calc('=RECHERCHEX(1000;C2:C9;A2:A9;;1)')).toBe("Lille");
+  });
+  it("RECHERCHEX : tailles incompatibles, et SOMME de la ligne renvoyée", () => {
+    expect(calc('=RECHERCHEX("Lille";A2:A9;C2:C5)')).toBe("#VALEUR!");
+    expect(calc('=SOMME(RECHERCHEX("Lyon";A2:A9;A2:C9))')).toBe("840");
+    expect(calc("=XLOOKUP(\"Lille\",A2:A9,C2:C9)", "en")).toBe("610");
+  });
+  it("SOMME.SI.ENS écrite dans l'ordre de SOMME.SI", () => {
+    expect(message('=SOMME.SI.ENS(A2:A9;"Paris";C2:C9)')).toMatch(/la plage à additionner vient en premier/);
   });
 });

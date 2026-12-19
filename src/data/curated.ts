@@ -103,6 +103,10 @@ export const CURATED: Record<string, FnSheet> = {
       {
         name: ["mode_correspondance", "match_mode"],
         role: ["0 = exacte, -1 = plus petit, 1 = plus grand, 2 = joker.", "0 = exact, -1 = next smaller, 1 = next larger, 2 = wildcard."]
+      },
+      {
+        name: ["mode_recherche", "search_mode"],
+        role: ["1 = du premier au dernier (par défaut), -1 = du dernier au premier.", "1 = first to last (default), -1 = last to first."]
       }
     ],
     examples: [

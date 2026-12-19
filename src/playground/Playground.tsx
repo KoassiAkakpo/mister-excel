@@ -143,11 +143,13 @@ export default function Playground({ e, def, ref }: { e: FnEntry; def: Playgroun
       const over = Object.fromEntries(Object.entries(probe).map(([k, v]) => [k, init(v)]));
       const ps = sheetWith(over);
       const want = eng.run(pick(ch.solution), ps), got = eng.run(s.formula, ps);
-      if (want.kind !== "value") continue;
-      if (got.kind === "value" && eng.same(got.v, want.v)) continue;
+      // Un contrôle peut attendre une erreur : RECHERCHEV(…;FAUX) doit renvoyer #N/A pour un code absent.
+      if (want.kind !== "value" && want.kind !== "error") continue;
+      if (want.kind === "value" && got.kind === "value" && eng.same(got.v, want.v)) continue;
+      if (want.kind === "error" && got.kind === "error" && got.err.code === want.err.code) continue;
       const cells = Object.entries(over).map(([k, v]) => `${k} = ${eng.fmt(v)}`).join(lang === "fr" ? " et " : " and ");
-      const gotText = got.kind === "value" ? withUnit(got.v) : got.kind === "error" ? eng.errLabel(got.err.code) : "⚠";
-      return { cells, got: gotText, want: withUnit(want.v) };
+      const show = (r: typeof got) => (r.kind === "value" ? withUnit(r.v) : r.kind === "error" ? eng.errLabel(r.err.code) : "⚠");
+      return { cells, got: show(got), want: show(want) };
     }
     return null;
   }

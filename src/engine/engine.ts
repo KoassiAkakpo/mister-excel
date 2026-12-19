@@ -6,7 +6,7 @@
 
 import type { Lang } from "../data/types";
 import { BY_EN, ENTRIES } from "../lib/functions";
-import { parseRef } from "./refs";
+import { cellKey, parseRef } from "./refs";
 
 /* ---------- Types ---------- */
 export type Scalar = number | string | boolean | null;
@@ -438,6 +438,8 @@ function makeEngine(lang: Lang) {
     SUMIFS: { min: 3, max: 255, f: (a, label) => {
       const S = needRange(a[0], label, 1);
       if (a.length % 2 === 0) throw new SynErr(bi(`${label} attend des paires plage + critère après la plage à additionner.`, `${label} expects range + criterion pairs after the sum range.`));
+      // L'erreur classique : l'ordre de SOMME.SI (plage; critère; somme_plage).
+      if (!isRange(a[1])) throw new XlErr("VALUE", bi(`Dans ${label}, la plage à additionner vient en premier, puis les paires plage + critère. C'est l'inverse de SOMME.SI : ${label}(somme_plage; plage1; critère1; …).`, `In ${label}, the range to add up comes first, then the range + criterion pairs. It's the reverse of SUMIF: ${label}(sum_range, range1, criterion1, …).`));
       const { ok } = ifsPairs(a, 1, label);
       let s = 0;
       S.vals.forEach((row, i) => row.forEach((y, j) => { if (typeof y === "number" && ok(i, j)) s += y; }));
@@ -450,7 +452,70 @@ function makeEngine(lang: Lang) {
       for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) if (ok(i, j)) k++;
       return k;
     } },
+    VLOOKUP: { min: 3, max: 4, f: (a, label) => {
+      const key = scalar(a[0]), T = needRange(a[1], label, 2), col = Math.trunc(toNum(scalar(a[2])));
+      // Comme Excel : 4e argument absent = approchée ; vide (« ;) ») ou FAUX = exacte.
+      const exact = a[3] !== undefined && !toBool(scalar(a[3]));
+      if (col < 1) throw new XlErr("VALUE", bi("Le numéro de colonne commence à 1 : la première colonne du tableau.", "The column number starts at 1: the table's first column."));
+      if (col > T.w) throw new XlErr("REF", bi(`Le tableau ${areaName(T)} n'a que ${T.w} colonne(s) : impossible de renvoyer la colonne ${col}.`, `The table ${areaName(T)} has only ${T.w} column(s): column ${col} can't be returned.`));
+      const first = T.vals.map((row) => row[0]);
+      const i = exact ? findExact(first, key, true) : findSorted(first, key);
+      if (i < 0) throw notFound(key, mkRange(T.c1, T.r1, T.c1, T.r2), exact);
+      return T.vals[i][col - 1];
+    } },
+    XLOOKUP: { min: 3, max: 6, lazy: true, f: (n, Ev) => {
+      const label = fnLabel("XLOOKUP", "XLOOKUP");
+      const key = scalar(Ev(n[0])), L = needRange(Ev(n[1]), label, 2), R = needRange(Ev(n[2]), label, 3);
+      const opt = (k: number, d: number) => (n[k] && n[k].t !== "empty" ? Math.trunc(toNum(scalar(Ev(n[k])))) : d);
+      const mode = opt(4, 0), search = opt(5, 1);
+      if (L.w !== 1 && L.h !== 1) throw new XlErr("VALUE", bi("Le tableau de recherche doit être une seule colonne ou une seule ligne.", "The lookup array must be a single column or a single row."));
+      const vertical = L.w === 1;
+      if ((vertical ? R.h : R.w) !== (vertical ? L.h : L.w)) throw new XlErr("VALUE", bi(`Le tableau renvoyé doit avoir autant de ${vertical ? "lignes" : "colonnes"} que le tableau de recherche (${areaName(L)}).`, `The return array must have as many ${vertical ? "rows" : "columns"} as the lookup array (${areaName(L)}).`));
+      if (![0, -1, 1, 2].includes(mode)) throw new XlErr("VALUE", bi("Le mode de correspondance vaut 0, -1, 1 ou 2.", "The match mode is 0, -1, 1 or 2."));
+      const list = L.vals.flat();
+      const order = list.map((_, i) => i);
+      if (search < 0) order.reverse();
+      let i = -1;
+      if (mode === 0 || mode === 2) i = order.find((k) => matchOne(list[k], key, mode === 2)) ?? -1;
+      else {
+        // -1 : la valeur exacte, sinon la plus grande en dessous ; 1 : sinon la plus petite au-dessus.
+        for (const k of order) {
+          const x = list[k];
+          if (x === null || typeof x !== typeof key) continue;
+          const c = cmpVals(x, key);
+          if (c === 0) { i = k; break; }
+          if ((mode === -1 && c < 0 && (i < 0 || cmpVals(x, list[i]) > 0)) || (mode === 1 && c > 0 && (i < 0 || cmpVals(x, list[i]) < 0))) i = k;
+        }
+      }
+      if (i < 0) {
+        if (n[3] && n[3].t !== "empty") return Ev(n[3]);
+        throw notFound(key, L, true);
+      }
+      return vertical ? mkRange(R.c1, R.r1 + i, R.c2, R.r1 + i) : mkRange(R.c1 + i, R.r1, R.c1 + i, R.r2);
+    } },
   };
+
+  /* ---------- Recherche (RECHERCHEV, RECHERCHEX) ---------- */
+  const areaName = (R: RangeVal) => (R.w === 1 && R.h === 1 ? cellKey(R.c1, R.r1) : `${cellKey(R.c1, R.r1)}:${cellKey(R.c2, R.r2)}`);
+  /** Égalité de recherche : sans tenir compte des majuscules ; jokers * et ? si demandé. */
+  function matchOne(x: Scalar, key: Scalar, wild: boolean): boolean {
+    if (typeof key === "string" && wild) return typeof x === "string" && wildcard(key).test(x);
+    if (x === null || typeof x !== typeof key) return false;
+    return cmpVals(x, key) === 0;
+  }
+  const findExact = (list: Scalar[], key: Scalar, wild: boolean) => list.findIndex((x) => matchOne(x, key, wild));
+  /** Recherche approchée (liste triée) : la dernière valeur inférieure ou égale. */
+  function findSorted(list: Scalar[], key: Scalar): number {
+    let best = -1;
+    list.forEach((x, i) => { if (x !== null && typeof x === typeof key && cmpVals(x, key) <= 0) best = i; });
+    return best;
+  }
+  function notFound(key: Scalar, where: RangeVal, exact: boolean) {
+    const k = typeof key === "string" ? bi(`« ${key} »`, `"${key}"`) : toStr(key);
+    return new XlErr("NA", exact
+      ? bi(`${k} est introuvable dans ${areaName(where)}. Vérifiez l'orthographe, ou les espaces en trop.`, `${k} can't be found in ${areaName(where)}. Check the spelling, or extra spaces.`)
+      : bi(`Aucune valeur de ${areaName(where)} n'est inférieure ou égale à ${k}.`, `No value in ${areaName(where)} is less than or equal to ${k}.`));
+  }
 
   function argCountMsg(label: string, spec: FnImpl, k: number) {
     if (spec.min === spec.max) return bi(`${label} attend ${spec.min} argument(s), et la formule en donne ${k}.`, `${label} expects ${spec.min} argument(s), and the formula gives ${k}.`);

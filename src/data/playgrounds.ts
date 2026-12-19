@@ -161,5 +161,154 @@ export const PLAYGROUNDS: Record<string, PlaygroundDef> = {
         probes: [{ B2: 9.5 }, { C2: 6 }, { B2: 10, C2: 5 }]
       }
     ]
+  },
+  SUMIFS: {
+    result: "E2",
+    resultLabel: ["Résultat", "Result"],
+    unit: "€",
+    rows: [
+      [["Ville", "City"], ["Produit", "Product"], ["Canal", "Channel"], ["Montant", "Amount"]],
+      ["Dakar", ["Café", "Coffee"], ["Boutique", "Store"], 1250],
+      ["Thiès", ["Thé", "Tea"], ["En ligne", "Online"], 840],
+      ["Dakar", ["Thé", "Tea"], ["En ligne", "Online"], 1530],
+      ["Saint-Louis", ["Café", "Coffee"], ["Boutique", "Store"], 610],
+      ["Thiès", ["Café", "Coffee"], ["Boutique", "Store"], 920],
+      ["Dakar", ["Chocolat", "Chocolate"], ["Boutique", "Store"], 480],
+      ["Saint-Louis", ["Thé", "Tea"], ["En ligne", "Online"], 1100],
+      ["Thiès", ["Chocolat", "Chocolate"], ["En ligne", "Online"], 700],
+      ["Dakar", ["Café", "Coffee"], ["En ligne", "Online"], 980],
+      ["Saint-Louis", ["Café", "Coffee"], ["En ligne", "Online"], 450]
+    ],
+    challenges: [
+      {
+        task: ["Calculez le total des ventes de café à Dakar.", "Work out the total coffee sales in Dakar."],
+        hint: ["Attention, l'ordre change par rapport à SOMME.SI : la plage à additionner (D2:D11) vient en premier. Ensuite, une paire plage + critère par condition : A2:A11;\"Dakar\" puis B2:B11;\"Café\".", "Careful, the order differs from SUMIF: the range to add up (D2:D11) comes first. Then one range + criterion pair per condition: A2:A11,\"Dakar\" then B2:B11,\"Coffee\"."],
+        solution: ["=SOMME.SI.ENS(D2:D11;A2:A11;\"Dakar\";B2:B11;\"Café\")", "=SUMIFS(D2:D11,A2:A11,\"Dakar\",B2:B11,\"Coffee\")"],
+        mustUse: "SUMIFS"
+      },
+      {
+        task: ["Additionnez les ventes en ligne de plus de 800 €.", "Add up the online sales above €800."],
+        hint: ["Deux conditions : le canal (C2:C11) vaut \"En ligne\", et le montant lui-même (D2:D11) est \">800\". Une même colonne peut servir à la fois de plage à additionner et de plage testée.", "Two conditions: the channel (C2:C11) is \"Online\", and the amount itself (D2:D11) is \">800\". The same column can be both the range to add up and a tested range."],
+        solution: ["=SOMME.SI.ENS(D2:D11;C2:C11;\"En ligne\";D2:D11;\">800\")", "=SUMIFS(D2:D11,C2:C11,\"Online\",D2:D11,\">800\")"],
+        mustUse: "SUMIFS",
+        probes: [{ D3: 800 }]
+      },
+      {
+        task: ["Quel est le total des ventes de Dakar, chocolat exclu ?", "What is the total for Dakar, excluding chocolate?"],
+        hint: ["« Différent de » s'écrit <> collé devant le texte : \"<>Chocolat\".", "\"Not equal to\" is written <> right before the text: \"<>Chocolate\"."],
+        solution: ["=SOMME.SI.ENS(D2:D11;A2:A11;\"Dakar\";B2:B11;\"<>Chocolat\")", "=SUMIFS(D2:D11,A2:A11,\"Dakar\",B2:B11,\"<>Chocolate\")"],
+        mustUse: "SUMIFS"
+      },
+      {
+        task: ["Additionnez les ventes de café comprises entre 500 et 1 000 €, bornes comprises.", "Add up the coffee sales between €500 and €1,000, both included."],
+        hint: ["Une fourchette, ce sont deux conditions sur la même colonne : D2:D11;\">=500\" et D2:D11;\"<=1000\". Le signe = dans >= et <= inclut les bornes.", "A range of values means two conditions on the same column: D2:D11,\">=500\" and D2:D11,\"<=1000\". The = in >= and <= includes the bounds."],
+        solution: ["=SOMME.SI.ENS(D2:D11;B2:B11;\"Café\";D2:D11;\">=500\";D2:D11;\"<=1000\")", "=SUMIFS(D2:D11,B2:B11,\"Coffee\",D2:D11,\">=500\",D2:D11,\"<=1000\")"],
+        mustUse: "SUMIFS",
+        probes: [{ D5: 500 }, { D6: 1000 }]
+      },
+      {
+        task: ["Total des ventes de café à Dakar OU à Thiès.", "Total coffee sales in Dakar OR in Thiès."],
+        hint: ["Toutes les conditions de SOMME.SI.ENS doivent être vraies en même temps (c'est un ET). Pour un OU, additionnez deux SOMME.SI.ENS : une pour Dakar, une pour Thiès.", "Every SUMIFS condition must be true at the same time (it's an AND). For an OR, add two SUMIFS together: one for Dakar, one for Thiès."],
+        solution: ["=SOMME.SI.ENS(D2:D11;A2:A11;\"Dakar\";B2:B11;\"Café\")+SOMME.SI.ENS(D2:D11;A2:A11;\"Thiès\";B2:B11;\"Café\")", "=SUMIFS(D2:D11,A2:A11,\"Dakar\",B2:B11,\"Coffee\")+SUMIFS(D2:D11,A2:A11,\"Thiès\",B2:B11,\"Coffee\")"],
+        mustUse: "SUMIFS",
+        bonus: true,
+        probes: [{ A3: "Thiès", B3: ["Café", "Coffee"] }]
+      }
+    ]
+  },
+  VLOOKUP: {
+    result: "G2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Code", "Code"], ["Produit", "Product"], ["Prix (€)", "Price (€)"], ["Stock", "Stock"], null, ["Code cherché", "Code to find"]],
+      ["P-101", ["Cahier", "Notebook"], 1.5, 120, null, "P-104"],
+      ["P-102", ["Stylo bleu", "Blue pen"], 0.8, 300],
+      ["P-103", ["Classeur", "Binder"], 3.2, 45],
+      ["P-104", ["Calculatrice", "Calculator"], 12.9, 18],
+      ["P-105", ["Agrafeuse", "Stapler"], 6.5, 0],
+      ["P-106", ["Règle", "Ruler"], 1.2, 75],
+      ["P-107", ["Surligneur", "Highlighter"], 1.1, 160],
+      ["P-108", ["Clé USB", "USB stick"], 9.9, 32]
+    ],
+    challenges: [
+      {
+        task: ["Affichez le prix du produit dont le code est en F2.", "Show the price of the product whose code is in F2."],
+        hint: ["RECHERCHEV(F2; A2:D9; 3; FAUX) : on cherche F2 dans la première colonne du tableau, et on renvoie la 3e colonne (le prix). FAUX demande une correspondance exacte : sans lui, un code absent renverrait le prix d'un code voisin.", "VLOOKUP(F2, A2:D9, 3, FALSE): look for F2 in the table's first column, and return the 3rd column (the price). FALSE asks for an exact match: without it, a missing code would return a nearby code's price."],
+        solution: ["=RECHERCHEV(F2;A2:D9;3;FAUX)", "=VLOOKUP(F2,A2:D9,3,FALSE)"],
+        mustUse: "VLOOKUP",
+        probes: [{ F2: "P-102" }, { F2: "P-109" }]
+      },
+      {
+        task: ["Affichez maintenant le stock de ce produit.", "Now show this product's stock."],
+        hint: ["Même formule, seul le numéro de colonne change : le stock est la 4e colonne du tableau A2:D9.", "Same formula, only the column number changes: stock is the 4th column of the table A2:D9."],
+        solution: ["=RECHERCHEV(F2;A2:D9;4;FAUX)", "=VLOOKUP(F2,A2:D9,4,FALSE)"],
+        mustUse: "VLOOKUP",
+        probes: [{ F2: "P-105" }, { F2: "P-109" }]
+      },
+      {
+        task: ["Affichez le nom du produit.", "Show the product's name."],
+        hint: ["Le numéro de colonne se compte depuis la première colonne du tableau (A = 1), pas depuis la colonne A de la feuille.", "The column number counts from the table's first column (A = 1), not from the sheet's column A."],
+        solution: ["=RECHERCHEV(F2;A2:D9;2;FAUX)", "=VLOOKUP(F2,A2:D9,2,FALSE)"],
+        mustUse: "VLOOKUP",
+        probes: [{ F2: "P-108" }, { F2: "P-109" }]
+      },
+      {
+        task: ["Affichez le nom du produit, ou « Inconnu » si le code n'existe pas (au lieu de #N/A).", "Show the product's name, or \"Unknown\" if the code doesn't exist (instead of #N/A)."],
+        hint: ["Entourez votre RECHERCHEV de SIERREUR(…; \"Inconnu\") : si la recherche échoue, c'est « Inconnu » qui s'affiche. Essayez de taper P-110 en F2.", "Wrap your VLOOKUP in IFERROR(…, \"Unknown\"): if the lookup fails, \"Unknown\" shows instead. Try typing P-110 in F2."],
+        solution: ["=SIERREUR(RECHERCHEV(F2;A2:D9;2;FAUX);\"Inconnu\")", "=IFERROR(VLOOKUP(F2,A2:D9,2,FALSE),\"Unknown\")"],
+        mustUse: "VLOOKUP",
+        probes: [{ F2: "P-110" }, { F2: "P-101" }]
+      }
+    ]
+  },
+  XLOOKUP: {
+    result: "G2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Matricule", "Staff ID"], ["Nom", "Name"], ["Service", "Department"], ["Poste tél.", "Phone ext."], null, ["Nom cherché", "Name to find"]],
+      ["1001", "Awa Ndiaye", ["Formation", "Training"], 214, null, "Kofi Mensah"],
+      ["1002", "Kofi Mensah", ["Finances", "Finance"], 108],
+      ["1003", "Mariam Traoré", ["Communication", "Communications"], 305],
+      ["1004", "Ibrahima Sow", ["Formation", "Training"], 217],
+      ["1005", "Aïcha Koné", ["Direction", "Management"], 101],
+      ["1006", "Yao Kouassi", ["Finances", "Finance"], 112],
+      ["1007", "Fatou Diallo", ["Communication", "Communications"], 309]
+    ],
+    challenges: [
+      {
+        task: ["Affichez le poste téléphonique de la personne dont le nom est en F2.", "Show the phone extension of the person whose name is in F2."],
+        hint: ["RECHERCHEX(ce qu'on cherche; où on le cherche; ce qu'on renvoie) : RECHERCHEX(F2; B2:B8; D2:D8). Pas de numéro de colonne à compter, et la correspondance est exacte par défaut.", "XLOOKUP(what to find, where to look, what to return): XLOOKUP(F2, B2:B8, D2:D8). No column number to count, and the match is exact by default."],
+        solution: ["=RECHERCHEX(F2;B2:B8;D2:D8)", "=XLOOKUP(F2,B2:B8,D2:D8)"],
+        mustUse: "XLOOKUP",
+        probes: [{ F2: "Aïcha Koné" }, { F2: "Jean Dupont" }]
+      },
+      {
+        task: ["Affichez son matricule, qui se trouve à gauche du nom.", "Show their staff ID, which sits to the left of the name."],
+        hint: ["RECHERCHEV ne sait pas renvoyer une colonne située à gauche. RECHERCHEX, si : il suffit de donner A2:A8 comme tableau renvoyé.", "VLOOKUP can't return a column to the left. XLOOKUP can: just give A2:A8 as the return array."],
+        solution: ["=RECHERCHEX(F2;B2:B8;A2:A8)", "=XLOOKUP(F2,B2:B8,A2:A8)"],
+        mustUse: "XLOOKUP",
+        probes: [{ F2: "Fatou Diallo" }]
+      },
+      {
+        task: ["Affichez son service, ou « Introuvable » si le nom n'est pas dans la liste.", "Show their department, or \"Not found\" if the name isn't in the list."],
+        hint: ["Pas besoin de SIERREUR : le 4e argument de RECHERCHEX est justement la valeur à afficher si rien n'est trouvé.", "No need for IFERROR: XLOOKUP's 4th argument is precisely the value to show when nothing is found."],
+        solution: ["=RECHERCHEX(F2;B2:B8;C2:C8;\"Introuvable\")", "=XLOOKUP(F2,B2:B8,C2:C8,\"Not found\")"],
+        mustUse: "XLOOKUP",
+        probes: [{ F2: "Jean Dupont" }, { F2: "Yao Kouassi" }]
+      },
+      {
+        task: ["Qui est la dernière personne du service Formation dans la liste ?", "Who is the last person from the Training department in the list?"],
+        hint: ["On cherche \"Formation\" dans C2:C8 et on renvoie B2:B8. Le 6e argument, le mode de recherche, vaut -1 pour partir du bas. Les arguments 4 et 5 peuvent rester vides : RECHERCHEX(…; …; …; ; ; -1).", "Look for \"Training\" in C2:C8 and return B2:B8. The 6th argument, the search mode, is -1 to start from the bottom. Arguments 4 and 5 can stay empty: XLOOKUP(…, …, …, , , -1)."],
+        solution: ["=RECHERCHEX(\"Formation\";C2:C8;B2:B8;;;-1)", "=XLOOKUP(\"Training\",C2:C8,B2:B8,,,-1)"],
+        mustUse: "XLOOKUP"
+      },
+      {
+        task: ["Affichez le poste de la première personne dont le nom commence par « Ya ».", "Show the extension of the first person whose name starts with \"Ya\"."],
+        hint: ["Avec le mode de correspondance 2 (5e argument), RECHERCHEX accepte les jokers : \"Ya*\" veut dire « commence par Ya ».", "With match mode 2 (5th argument), XLOOKUP accepts wildcards: \"Ya*\" means \"starts with Ya\"."],
+        solution: ["=RECHERCHEX(\"Ya*\";B2:B8;D2:D8;;2)", "=XLOOKUP(\"Ya*\",B2:B8,D2:D8,,2)"],
+        mustUse: "XLOOKUP",
+        bonus: true
+      }
+    ]
   }
 };

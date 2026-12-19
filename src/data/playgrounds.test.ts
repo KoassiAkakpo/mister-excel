@@ -19,18 +19,23 @@ function sheetOf(en: string, lang: Lang, over: Record<string, CellInit> = {}): S
 }
 const value = (en: string, f: string, lang: Lang, over?: Record<string, CellInit>) => {
   const out = createEngine(lang).run(f, sheetOf(en, lang, over));
-  return out.kind === "value" ? out.v : out.kind;
+  return out.kind === "value" ? out.v : out.kind === "error" ? `#${out.err.code}` : out.kind;
 };
+
+const noProbe: Record<string, CellInit> = {};
 
 describe("chaque défi a une solution qui se calcule, dans les deux langues", () => {
   for (const [en, pg] of Object.entries(PLAYGROUNDS)) {
     pg.challenges.forEach((ch, i) => {
       it(`${en} défi ${i + 1}`, () => {
-        for (const over of [{}, ...(ch.probes ?? [])]) {
+        for (const over of [noProbe, ...(ch.probes ?? [])]) {
           const fr = value(en, ch.solution[0], "fr", over), enV = value(en, ch.solution[1], "en", over);
           expect(["string", "number"]).toContain(typeof fr);
+          expect(fr).not.toBe("syntax");
           expect(typeof enV).toBe(typeof fr);
-          if (typeof fr === "number") expect(enV).toBe(fr);
+          if (typeof fr === "number" || String(fr).startsWith("#")) expect(enV).toBe(fr);
+          // Hors contrôles, la solution doit donner une vraie valeur, pas une erreur.
+          if (over === noProbe) expect(String(fr)).not.toMatch(/^#/);
         }
       });
     });
@@ -41,6 +46,9 @@ describe("résultats attendus", () => {
   const sol = (en: string) => PLAYGROUNDS[en].challenges.map((c) => value(en, c.solution[0], "fr"));
   it("NB.SI", () => expect(sol("COUNTIF")).toEqual([3, 4, 8, 4, 5]));
   it("SI", () => expect(sol("IF")).toEqual(["Admis", 12, "Bien", "Admis", "RAS"]));
+  it("SOMME.SI.ENS", () => expect(sol("SUMIFS")).toEqual([2230, 4450, 3760, 2510, 3150]));
+  it("RECHERCHEV", () => expect(sol("VLOOKUP")).toEqual([12.9, 18, "Calculatrice", "Calculatrice"]));
+  it("RECHERCHEX", () => expect(sol("XLOOKUP")).toEqual([108, "1002", "Finances", "Ibrahima Sow", 112]));
 });
 
 describe("les contrôles attrapent les conditions fausses qui tombent juste", () => {
@@ -59,4 +67,20 @@ describe("les contrôles attrapent les conditions fausses qui tombent juste", ()
     expect(passes(2, '=SI(B2>=12;"Bien";SI(B2>=16;"Très bien";"Passable"))')).toBe(false));
   it("OU au lieu de ET", () => expect(passes(3, '=SI(OU(B2>=10;C2<=3);"Admis";"Refusé")')).toBe(false));
   it("une autre écriture juste est acceptée", () => expect(passes(1, "=B2+SI(B2<10;1;0)")).toBe(true));
+});
+
+describe("les contrôles des recherches", () => {
+  const passes = (en: string, i: number, f: string) => {
+    const ch = PLAYGROUNDS[en].challenges[i];
+    return [{}, ...(ch.probes ?? [])].every((o) => value(en, f, "fr", o) === value(en, ch.solution[0], "fr", o));
+  };
+  it("RECHERCHEV sans FAUX renvoie un code voisin au lieu de #N/A", () => {
+    expect(value("VLOOKUP", "=RECHERCHEV(F2;A2:D9;3)", "fr")).toBe(12.9);
+    expect(passes("VLOOKUP", 0, "=RECHERCHEV(F2;A2:D9;3)")).toBe(false);
+    expect(passes("VLOOKUP", 0, "=RECHERCHEV(F2;A2:D9;3;0)")).toBe(true);
+  });
+  it("une valeur écrite en dur au lieu de F2", () => expect(passes("VLOOKUP", 0, '=RECHERCHEV("P-104";A2:D9;3;FAUX)')).toBe(false));
+  it("RECHERCHEX sur la ligne du nom écrit en dur", () => expect(passes("XLOOKUP", 0, '=RECHERCHEX("Kofi Mensah";B2:B8;D2:D8)')).toBe(false));
+  it("une borne exclue au lieu d'incluse", () =>
+    expect(passes("SUMIFS", 3, '=SOMME.SI.ENS(D2:D11;B2:B11;"Café";D2:D11;">500";D2:D11;"<1000")')).toBe(false));
 });
