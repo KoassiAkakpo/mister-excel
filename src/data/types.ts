@@ -106,6 +106,13 @@ export interface PlaygroundDef {
   challenges: Challenge[];
 }
 
+/** Défi final d'un parcours : un petit cas réel qui mélange ses fonctions, joué dans un bac à sable. */
+export interface FinalChallenge extends PlaygroundDef {
+  title: Bi;
+  /** La mise en situation, affichée au-dessus du bac à sable. */
+  story: Bi;
+}
+
 /** Une étape d'un parcours pratique : une fonction et son bac à sable. */
 export interface TrackStep {
   /** Nom anglais ; la fonction doit avoir un bac à sable (PLAYGROUNDS). */

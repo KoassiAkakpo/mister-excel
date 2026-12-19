@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
+import { FINALS, finalKey } from "../data/finals";
 import { TRACK_BY_ID } from "../data/tracks";
+import Playground from "../playground/Playground";
+import { isPracticed } from "../playground/progress";
 import type { CompareMark, Track } from "../data/types";
 import { NextTrack, RoutePos } from "../components/TrackRoute";
 import { btnPrimary } from "../components/ui";
@@ -8,7 +11,7 @@ import { useTrackState, type StepStatus } from "../lib/tracks";
 import { useT } from "../i18n";
 import { BY_EN, nameIn } from "../lib/functions";
 import { paths } from "../lib/routes";
-import { useUi } from "../store";
+import { useApp, useUi } from "../store";
 
 export default function TrackPage() {
   const { id = "" } = useParams();
@@ -30,6 +33,8 @@ function TrackView({ track }: { track: Track }) {
   const { steps, done, current, finished } = useTrackState(track);
   const pct = Math.round((done / steps.length) * 100);
   const next = steps[current];
+  const final = FINALS[track.id];
+  const finalDone = useApp((s) => isPracticed(finalKey(track.id), s.solved));
 
   // Titre du parcours dans le fil d'Ariane (avant l'affichage, pour éviter un saut).
   const setCrumb = useUi((s) => s.setCrumb);
@@ -38,8 +43,8 @@ function TrackView({ track }: { track: Track }) {
 
   // Le Layout remonte en haut à chaque page : on descend vers le bilan juste après.
   useEffect(() => {
-    if (hash !== "#bilan") return;
-    const id = requestAnimationFrame(() => document.getElementById("bilan")?.scrollIntoView({ behavior: "smooth" }));
+    if (hash !== "#bilan" && hash !== "#defi-final") return;
+    const id = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth" }));
     return () => cancelAnimationFrame(id);
   }, [hash]);
 
@@ -67,6 +72,8 @@ function TrackView({ track }: { track: Track }) {
           <Link to={paths.trackStep(next.fn, track.id)} className={btnPrimary}>
             {t(done || next.done ? "tr_continue" : "tr_start", { n: nameIn(BY_EN[next.fn], lang) })} →
           </Link>
+        ) : final && !finalDone ? (
+          <a href="#defi-final" className={btnPrimary}>{t("final_todo")} ↓</a>
         ) : (
           <a href="#bilan" className={btnPrimary}>{t("tr_toTakeaway")} ↓</a>
         )}
@@ -119,6 +126,18 @@ function TrackView({ track }: { track: Track }) {
           );
         })}
       </ol>
+
+      {final && (
+        <section id="defi-final" className="mb-[26px] scroll-mt-4">
+          <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h2 className="text-[21px] font-extrabold tracking-[-.01em]">{t("final_heading")}</h2>
+            {finalDone && <span className="rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-extrabold text-brand">✓ {t("final_done")}</span>}
+          </div>
+          <p className="mb-3 max-w-[680px] text-sm leading-relaxed text-muted">{t("final_intro")}</p>
+          <p className="mb-4 rounded-card border-l-4 bg-white px-5 py-4 text-[15px] leading-relaxed text-soft shadow-card" style={{ borderColor: track.color }}>{pick(final.story)}</p>
+          <Playground id={finalKey(track.id)} name={pick(final.title)} def={final} final />
+        </section>
+      )}
 
       {track.compare && <Compare track={track} />}
       <NextTrack track={track} />

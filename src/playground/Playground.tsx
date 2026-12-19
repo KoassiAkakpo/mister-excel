@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
 import { CURATED } from "../data/curated";
-import type { CellInit, FnEntry, PlaygroundDef } from "../data/types";
+import type { CellInit, PlaygroundDef } from "../data/types";
 import { astUses, createEngine, type Scalar, type SheetCtx } from "../engine/engine";
 import { isoSerial } from "../engine/dates";
 import { canInsertRef, fnContext, tokenize } from "../engine/highlight";
@@ -18,26 +18,32 @@ import Sheet, { type ResultView } from "./Sheet";
 
 const NO_SOLVED: number[] = [];
 
-export default function Playground({ e, def, ref, practicedLink }: {
-  e: FnEntry; def: PlaygroundDef; ref?: Ref<HTMLElement>;
+export default function Playground({ id, name, def, ref, practicedLink, final = false }: {
+  /** Clé de progression : le nom anglais de la fonction, ou "final:<parcours>" pour un défi final. */
+  id: string;
+  /** Nom affiché (la fonction dans la langue choisie, ou le titre du défi final). */
+  name: string;
+  def: PlaygroundDef; ref?: Ref<HTMLElement>;
+  /** Défi final d'un parcours : titres et messages adaptés. */
+  final?: boolean;
   /** Lien affiché quand tous les défis principaux viennent d'être réussis (suite d'un parcours). */
   practicedLink?: { to: string; label: string };
 }) {
   const { t, lang, pick } = useT();
   const eng = createEngine(lang);
-  const fnName = nameIn(e, lang);
-  const solved = useApp((s) => s.solved[e.en] ?? NO_SOLVED);
+  const fnName = name;
+  const solved = useApp((s) => s.solved[id] ?? NO_SOLVED);
   const markSolved = useApp((s) => s.markSolved);
   const toast = useToast((s) => s.show);
 
   /* ---------- Session (défi en cours, formule, cellules modifiées) ---------- */
-  const stored = useSessions((s) => s.sessions[e.en]);
+  const stored = useSessions((s) => s.sessions[id]);
   const patchStore = useSessions((s) => s.patch);
   const s: Session = stored && stored.lang === lang ? stored : {
     challenge: stored?.challenge ?? Math.max(0, def.challenges.findIndex((_, i) => !solved.includes(i))),
     formula: "", edits: stored?.edits ?? {}, hint: false, feedback: null, lang,
   };
-  const patch = (p: Partial<Session>) => patchStore(e.en, { ...s, ...p });
+  const patch = (p: Partial<Session>) => patchStore(id, { ...s, ...p });
   const ch = def.challenges[s.challenge];
 
   /* ---------- Feuille ---------- */
@@ -159,7 +165,7 @@ export default function Playground({ e, def, ref, practicedLink }: {
       if (want.kind !== "value" && want.kind !== "error") continue;
       if (want.kind === "value" && got.kind === "value" && eng.same(got.v, want.v)) continue;
       if (want.kind === "error" && got.kind === "error" && got.err.code === want.err.code) continue;
-      const cells = Object.entries(over).map(([k, v]) => `${k} = ${isDate(parseRef(k)!.c) ? eng.fmtDate(v) : eng.fmt(v)}`).join(lang === "fr" ? " et " : " and ");
+      const cells = Object.entries(over).map(([k, v]) => v === null ? `${k} ${t("pg_isEmpty")}` : `${k} = ${isDate(parseRef(k)!.c) ? eng.fmtDate(v) : eng.fmt(v)}`).join(lang === "fr" ? " et " : " and ");
       const show = (r: typeof got) => (r.kind === "value" ? withUnit(r.v) : r.kind === "error" ? eng.errLabel(r.err.code) : "⚠");
       return { cells, got: show(got), want: show(want) };
     }
@@ -205,18 +211,18 @@ export default function Playground({ e, def, ref, practicedLink }: {
       const n = nameIn(BY_EN[missing], lang);
       return say({ type: "warn", title: t("pg_noFnTitle", { n }), body: t("pg_noFn", { n }) });
     }
-    const wasPracticed = isPracticed(e.en, useApp.getState().solved);
-    markSolved(e.en, s.challenge);
+    const wasPracticed = isPracticed(id, useApp.getState().solved);
+    markSolved(id, s.challenge);
     const nowSolved = useApp.getState().solved;
     setWin((w) => w + 1);
     let body = t("pg_ok", { v: withUnit(out.v) });
-    const allDone = def.challenges.every((_, i) => (nowSolved[e.en] ?? []).includes(i));
-    if (!wasPracticed && isPracticed(e.en, nowSolved)) {
-      body += " " + t("pg_allDone", { n: fnName });
+    const allDone = def.challenges.every((_, i) => (nowSolved[id] ?? []).includes(i));
+    if (!wasPracticed && isPracticed(id, nowSolved)) {
+      body += " " + (final ? t("final_allDone") : t("pg_allDone", { n: fnName }));
       if (!allDone) body += " " + t("pg_bonusLeft");
-      toast(t("pg_toastDone", { n: fnName }));
+      toast(final ? t("final_toast") : t("pg_toastDone", { n: fnName }));
     }
-    const justPracticed = !wasPracticed && isPracticed(e.en, nowSolved);
+    const justPracticed = !wasPracticed && isPracticed(id, nowSolved);
     say({ type: "ok", title: t("pg_okTitle"), body, next: !allDone, link: justPracticed ? practicedLink : undefined });
   }
   const showSolution = () => {
@@ -234,8 +240,8 @@ export default function Playground({ e, def, ref, practicedLink }: {
 
   return (
     <section id="playground" ref={ref} className="mb-[18px] scroll-mt-6 rounded-card border border-[#CBE3CE] bg-linear-to-b from-[#FBFDF9] to-white px-7 py-[26px] shadow-card">
-      <div className="mb-1.5 text-[11px] font-extrabold tracking-[.12em] text-brand">{t("pg_eyebrow")}</div>
-      <h3 className="mb-1.5 text-[19px] font-extrabold tracking-[-.01em]">{t("pg_title", { n: fnName })}</h3>
+      <div className="mb-1.5 text-[11px] font-extrabold tracking-[.12em] text-brand">{final ? t("final_eyebrow") : t("pg_eyebrow")}</div>
+      <h3 className="mb-1.5 text-[19px] font-extrabold tracking-[-.01em]">{final ? fnName : t("pg_title", { n: fnName })}</h3>
       <p className="mb-[18px] max-w-[680px] text-sm leading-relaxed text-muted">{t("pg_sub")}</p>
 
       <div className="mb-4 rounded-xl bg-forest-gradient px-5 py-4 text-white">
@@ -264,7 +270,7 @@ export default function Playground({ e, def, ref, practicedLink }: {
 
       <FormulaBar
         value={s.formula} tokens={tokens} cellName={def.result} inputRef={inputRef}
-        label={t("pg_barLabel")} placeholder={t("pg_placeholder", { n: fnName })}
+        label={t("pg_barLabel")} placeholder={final ? t("final_placeholder") : t("pg_placeholder", { n: fnName })}
         onChange={setFormula} onEnter={verify} onCaret={setCaret}
       />
 

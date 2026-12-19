@@ -108,7 +108,7 @@ function FunctionDetail({ e }: { e: FnEntry }) {
       </div>
 
       {step && <TrackBanner track={step.track} index={step.index} ref={trackRef} />}
-      {pg && <Playground e={e} def={pg} ref={playgroundRef} practicedLink={practicedLink} />}
+      {pg && <Playground id={e.en} name={nameIn(e, lang)} def={pg} ref={playgroundRef} practicedLink={practicedLink} />}
       {step && <TrackNext track={step.track} index={step.index} />}
 
       {sheet.args.length > 0 && (

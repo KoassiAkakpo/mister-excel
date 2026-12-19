@@ -1,5 +1,7 @@
 import { Link } from "react-router";
+import { FINALS, finalKey } from "../data/finals";
 import { PATHS } from "../data/paths";
+import { isPracticed } from "../playground/progress";
 import { TRACKS } from "../data/tracks";
 import type { Track } from "../data/types";
 import { StepPills } from "../components/TrackParts";
@@ -70,6 +72,7 @@ export default function PathsPage() {
 function TrackCard({ track }: { track: Track }) {
   const { t, lang, pick } = useT();
   const { steps, done, current } = useTrackState(track);
+  const finalDone = useApp((s) => isPracticed(finalKey(track.id), s.solved));
   const pct = Math.round((done / steps.length) * 100);
   const next = steps[current];
   return (
@@ -92,6 +95,13 @@ function TrackCard({ track }: { track: Track }) {
         <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: track.color }} />
       </div>
       <StepPills track={track} steps={steps} />
+      {FINALS[track.id] && (
+        <Link to={`${paths.track(track.id)}#defi-final`}
+          className={`mt-[9px] inline-flex items-center gap-[7px] rounded-full border px-[15px] py-2 text-[13px] font-bold transition ${
+            finalDone ? "border-[#BFE0CD] bg-mint text-brand" : "border-dashed border-line bg-[#FBFCF8] hover:border-brand hover:text-brand"}`}>
+          🏁 {t(finalDone ? "final_done" : "final_todo")}
+        </Link>
+      )}
       <div className="mt-5 flex flex-wrap items-center gap-4">
         {next ? (
           <Link to={paths.trackStep(next.fn, track.id)} className={btnPrimary}>

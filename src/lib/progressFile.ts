@@ -1,4 +1,4 @@
-import { PLAYGROUNDS } from "../data/playgrounds";
+import { defOf } from "../playground/progress";
 import { BY_EN } from "./functions";
 
 /* Export / import de la progression : un fichier .json, ou un lien de transfert
@@ -29,7 +29,7 @@ function clean(favs: unknown, seen: unknown, solved: unknown): ProgressData {
   const out: Record<string, number[]> = {};
   if (solved && typeof solved === "object" && !Array.isArray(solved)) {
     for (const [en, list] of Object.entries(solved as Record<string, unknown>)) {
-      const n = PLAYGROUNDS[en]?.challenges.length ?? 0;
+      const n = defOf(en)?.challenges.length ?? 0;
       const ok = Array.isArray(list) ? [...new Set(list.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < n))] : [];
       if (ok.length) out[en] = ok.sort((a, b) => a - b);
     }
