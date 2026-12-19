@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CATS } from "../data/categories";
 import type { CatKey } from "../data/types";
@@ -7,11 +7,14 @@ import Pager from "../components/Pager";
 import { btnPrimary, EmptyState, PageHeader } from "../components/ui";
 import { useT } from "../i18n";
 import { ENTRIES, nameIn, popRank } from "../lib/functions";
+import { lazyPage } from "../lib/lazyPage";
 import { LEVEL_KEYS, levelName } from "../lib/levels";
 import { paths } from "../lib/routes";
-import { useUi } from "../store";
+import { useApp, useUi } from "../store";
 
 const PAGE_SIZE = 6;
+/* Le tableau de bord a besoin des parcours et des défis : chargé à part pour garder l'accueil léger. */
+const Dashboard = lazyPage(() => import("../components/HomeDashboard")).Page;
 const CAT_KEYS = (Object.keys(CATS) as CatKey[]).filter((c) => ENTRIES.some((e) => e.cat === c));
 
 export default function LibraryPage() {
@@ -22,6 +25,7 @@ export default function LibraryPage() {
   const query = params.get("q") ?? "";
   const sort = params.get("sort") === "alpha" ? "alpha" : "pop";
   const page = Math.max(1, Number(params.get("page")) || 1);
+  const started = useApp((s) => s.seen.length > 0 || Object.keys(s.solved).length > 0);
 
   /** Change des filtres (une valeur vide ou par défaut retire le paramètre) et revient à la page 1.
       flushSync : l'URL est mise à jour tout de suite, sinon une frappe rapide dans la recherche perd des lettres. */
@@ -71,6 +75,8 @@ export default function LibraryPage() {
   return (
     <>
       <PageHeader title={t("title")} sub={t("sub", { n: ENTRIES.length })} />
+      {/* La place est réservée pendant le chargement, pour que la page ne saute pas. */}
+      {started && <Suspense fallback={<div className="mb-7 min-h-[230px]" />}><Dashboard mode="resume" /></Suspense>}
 
       <section className="mb-9 flex flex-col items-stretch gap-10 rounded-[18px] bg-forest-gradient px-[22px] py-[26px] text-white shadow-card md:px-[38px] md:py-[34px] xl:flex-row xl:items-center">
         <div className="min-w-0 flex-1">
@@ -101,6 +107,8 @@ export default function LibraryPage() {
           </div>
         </div>
       </section>
+
+      {!started && <Suspense fallback={<div className="mb-9 min-h-[190px]" />}><Dashboard mode="start" /></Suspense>}
 
       <div className="mb-[18px] flex flex-wrap items-center justify-between gap-2.5">
         <h2 className="flex items-center gap-3 text-[25px] font-extrabold tracking-[-.02em]">

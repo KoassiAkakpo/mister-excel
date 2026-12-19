@@ -6,9 +6,10 @@ import { lazy, type ComponentType } from "react";
    nouvelle version, au lieu d'afficher une erreur. */
 const RELOAD_KEY = "misterexcel-reload";
 
-type Loader = () => Promise<{ default: ComponentType }>;
+type Loader<P> = () => Promise<{ default: ComponentType<P> }>;
 
-export function lazyPage(load: Loader) {
+/** Sert aussi pour un gros morceau de page, comme le tableau de bord de l'accueil. */
+export function lazyPage<P = {}>(load: Loader<P>) {
   const Page = lazy(() =>
     load().then(
       (m) => { sessionStorage.removeItem(RELOAD_KEY); return m; },
