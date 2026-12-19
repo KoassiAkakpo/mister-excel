@@ -70,7 +70,7 @@ export default function LibraryPage() {
 
   return (
     <>
-      <PageHeader title={t("title")} sub={t("sub")} />
+      <PageHeader title={t("title")} sub={t("sub", { n: ENTRIES.length })} />
 
       <section className="mb-9 flex flex-col items-stretch gap-10 rounded-[18px] bg-forest-gradient px-[22px] py-[26px] text-white shadow-card md:px-[38px] md:py-[34px] xl:flex-row xl:items-center">
         <div className="min-w-0 flex-1">
@@ -144,7 +144,7 @@ export default function LibraryPage() {
 
       {list.length === 0 ? (
         <EmptyState icon="🔍" title={t("noResT")}>
-          <p>{t("noResP")}</p>
+          <p>{t("noResP", { n: ENTRIES.length })}</p>
           <button className={`${btnPrimary} mt-5`} onClick={() => { setParams({}); searchRef.current?.focus(); }}>{t("reset")}</button>
         </EmptyState>
       ) : (

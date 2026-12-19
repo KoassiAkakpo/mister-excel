@@ -330,7 +330,6 @@ finance|INTERET.ACC|ACCRINT|3|Intérêts courus d'un titre.|Accrued interest of 
 finance|INTERET.ACC.MAT|ACCRINTM|3|Intérêts courus à l'échéance.|Accrued interest at maturity.
 finance|DB|DB|2|Amortissement dégressif.|Declining-balance depreciation.
 finance|DDB|DDB|2|Double amortissement dégressif.|Double declining-balance.
-finance|DOUBLE.AMORT|DDB2|2|Double amortissement (variante FR).|Double depreciation (FR variant).
 finance|AMORLIN|SLN|2|Amortissement linéaire.|Straight-line depreciation.
 finance|AMORLINC|AMORLINC|2|Amortissement linéaire (FR).|Linear depreciation (FR).
 finance|SYD|SYD|2|Amortissement dégressif aux sommes.|Sum-of-years-digits depreciation.
@@ -452,7 +451,6 @@ ingenierie|COMPLEXE.RACINE|IMSQRT|3|Racine carrée d'un complexe.|Square root of
 ingenierie|COMPLEXE.DIFFERENCE|IMSUB|3|Différence de complexes.|Difference of complex numbers.
 ingenierie|COMPLEXE.SOMME|IMSUM|3|Sommer des complexes.|Sums complex numbers.
 ingenierie|COMPLEXE.TAN|IMTAN|3|Tangente d'un complexe.|Tangent of a complex number.
-ingenierie|IMTANH|IMTANH|3|Tangente hyperbolique complexe.|Hyperbolic tangent (complex).
 ingenierie|OCTBIN|OCT2BIN|3|Octal → binaire.|Octal → binary.
 ingenierie|OCTDEC|OCT2DEC|3|Octal → décimal.|Octal → decimal.
 ingenierie|OCTHEX|OCT2HEX|3|Octal → hexadécimal.|Octal → hexadecimal.

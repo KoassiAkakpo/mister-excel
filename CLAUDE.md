@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-MisterExcel ("L'atelier des fonctions Excel") is a bilingual (FR/EN) reference and learning app for Excel's 540 functions, with interactive sandboxes where learners type real formulas. Single-page app: Vite + React 19 + TypeScript + React Router 8 + Tailwind CSS v4 + Zustand. Deployed on Netlify (`netlify.toml`: builds `dist/`, rewrites every URL to `index.html`).
+MisterExcel ("L'atelier des fonctions Excel") is a bilingual (FR/EN) reference and learning app for Excel's worksheet functions (538), with interactive sandboxes where learners type real formulas. Single-page app: Vite + React 19 + TypeScript + React Router 8 + Tailwind CSS v4 + Zustand. Deployed on Netlify (`netlify.toml`: builds `dist/`, rewrites every URL to `index.html`).
 
 ## Commands
 
@@ -32,9 +32,9 @@ npm run lint      # oxlint
 
 ## Gotchas
 
-- The French function names in `functions.ts` were audited in December 2026 against Microsoft's French help pages (`support.microsoft.com/fr-fr/excel/functions/<name>-function`, the h1 and the syntax line) and excel-translator.de (generated from Excel itself). Microsoft's French alphabetical list is partly machine-translated: don't trust it. Some real names look wrong but are right: MIRR is `TRIM`, VARP is `VAR.P` and VAR.P is `VAR.P.N`, MAXIFS/MINIFS are `MAX.SI`/`MIN.SI`, REGEX* and DETECTLANGUAGE keep their English names. So a few names exist in both languages with different meanings (TRIM, VAR.P): the engine and the translator always resolve a name in the source language first. The `heritage` category (old XLM macro functions) was not verified, and `DDB2` and `IMTANH` are not real Excel functions.
+- The French function names in `functions.ts` were audited in December 2026 against Microsoft's French help pages (`support.microsoft.com/fr-fr/excel/functions/<name>-function`, the h1 and the syntax line) and excel-translator.de (generated from Excel itself). Microsoft's French alphabetical list is partly machine-translated: don't trust it. Some real names look wrong but are right: MIRR is `TRIM`, VARP is `VAR.P` and VAR.P is `VAR.P.N`, MAXIFS/MINIFS are `MAX.SI`/`MIN.SI`, REGEX* and DETECTLANGUAGE keep their English names. So a few names exist in both languages with different meanings (TRIM, VAR.P): the engine and the translator always resolve a name in the source language first. The `heritage` category (old XLM macro functions) was not verified. `DDB2` and `IMTANH`, which are not real Excel functions, were removed.
 
 - `setSearchParams` must keep `flushSync: true` (which needs `RouterProvider` from `react-router/dom`): without it, React Router applies URL updates in a transition and fast typing in the controlled search box loses characters.
 - Monospace text has ligatures disabled (`index.css`): JetBrains Mono would otherwise draw `>=` as `≥`, which learners can't type in Excel.
-- The "540" count appears in UI strings; update them if the function list changes.
+- The function count shown in the UI is computed from `ENTRIES.length` (`{n}` in strings): never hardcode it.
 - Content and comments are written in French.
