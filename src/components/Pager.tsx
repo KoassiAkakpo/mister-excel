@@ -12,7 +12,7 @@ export default function Pager({ page, pages, start, shown, total, onPage }: {
       <div className="text-[13.5px] text-muted">
         {t("showing")} {start + 1} {t("of")} {start + shown} · {total} {lang === "fr" ? "fonctions" : "functions"}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {nums.map((n, i) => (
           <span key={n} className="contents">
             {i > 0 && n - nums[i - 1] > 1 && <span className="px-0.5 text-faint">…</span>}

@@ -48,10 +48,14 @@ interface UiState {
   focusSearch: number; requestSearchFocus: () => void;
   /** Dernier maillon du fil d'Ariane fourni par la page affichée (ex. le titre d'un parcours). */
   crumb: string | null; setCrumb: (crumb: string | null) => void;
+  /** Tiroir du menu mobile ouvert. */
+  menuOpen: boolean; setMenuOpen: (open: boolean) => void;
 }
 export const useUi = create<UiState>()((set) => ({
   crumb: null,
   setCrumb: (crumb) => set({ crumb }),
+  menuOpen: false,
+  setMenuOpen: (menuOpen) => set({ menuOpen }),
   focusSearch: 0,
   requestSearchFocus: () => set((s) => ({ focusSearch: s.focusSearch + 1 })),
 }));

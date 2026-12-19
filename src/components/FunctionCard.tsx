@@ -28,7 +28,7 @@ export default function FunctionCard({ e }: { e: FnEntry }) {
       </div>
       <p className="mb-4 min-h-11 text-sm leading-[1.55] text-muted">{pick(e.curated?.desc ?? e.desc)}</p>
       <div className="mb-4 truncate rounded-[9px] bg-subtle px-3.5 py-[11px] font-mono text-[12.5px] text-[#33513F]">{formulaOf(e, lang)}</div>
-      <div className="mt-auto flex items-center gap-2.5">
+      <div className="mt-auto flex flex-wrap items-center gap-2.5">
         <span className="rounded-full px-[11px] py-1 text-xs font-bold" style={{ background: cat.bg, color: cat.color }}>{pick(cat.name)}</span>
         <span className="text-[12.5px] font-semibold text-faint">{levelName(e.level, lang)}</span>
         {PLAYGROUND_IDS.has(e.en) && (

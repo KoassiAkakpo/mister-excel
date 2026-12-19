@@ -82,7 +82,7 @@ export default function LibraryPage() {
           </Link>
         </div>
         <div className="w-full flex-none rounded-xl bg-[#F2F6EC] px-5 py-[18px] text-ink xl:w-[340px]">
-          <div className="mb-3.5 font-mono text-[13.5px] text-[#33513F]">
+          <div className="mb-3.5 font-mono text-[13.5px] break-all text-[#33513F]">
             <span className="mr-2 font-bold text-brand italic">ƒx</span>
             {lang === "fr" ? '=SOMME.SI(A2:A5;"Paris";B2:B5)' : '=SUMIF(A2:A5,"Paris",B2:B5)'}
           </div>
@@ -112,7 +112,7 @@ export default function LibraryPage() {
       </div>
 
       <div className="mb-[18px] flex flex-col gap-3 sm:flex-row">
-        <label className="flex h-[52px] flex-1 items-center gap-3 rounded-xl border border-line bg-white px-4 shadow-card">
+        <label className="flex h-[52px] min-w-0 flex-1 items-center gap-3 rounded-xl border border-line bg-white px-4 shadow-card">
           <span className="text-faint" aria-hidden>🔎</span>
           <input id="search" ref={searchRef} type="search" value={query} placeholder={t("searchPh")}
             onChange={(ev) => update({ q: ev.target.value }, true)}

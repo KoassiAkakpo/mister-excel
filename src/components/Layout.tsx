@@ -4,6 +4,7 @@ import { useT } from "../i18n";
 import { BY_EN } from "../lib/functions";
 import { paths } from "../lib/routes";
 import { useApp, useUi } from "../store";
+import MobileNav from "./MobileNav";
 import Sidebar from "./Sidebar";
 import Toast from "./Toast";
 import Topbar from "./Topbar";
@@ -11,6 +12,7 @@ import Topbar from "./Topbar";
 export default function Layout() {
   const lang = useApp((s) => s.lang);
   const requestSearchFocus = useUi((s) => s.requestSearchFocus);
+  const menuOpen = useUi((s) => s.menuOpen);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -41,8 +43,9 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
+      <MobileNav />
       <Sidebar />
-      <main className="min-w-0 flex-1 px-[18px] pb-14 md:px-10">
+      <main inert={menuOpen} className="min-w-0 flex-1 px-[18px] pb-14 md:px-10">
         <Topbar />
         <Suspense fallback={<PageLoading />}><Outlet /></Suspense>
       </main>

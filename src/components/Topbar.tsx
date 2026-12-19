@@ -8,7 +8,6 @@ import { useApp, useUi } from "../store";
 export default function Topbar() {
   const { t, lang } = useT();
   const pageCrumb = useUi((s) => s.crumb);
-  const setLang = useApp((s) => s.setLang);
   const { pathname } = useLocation();
 
   const crumbs = [t("crumbLib")];
@@ -26,16 +25,9 @@ export default function Topbar() {
     if (pathname.startsWith("/fonctions/") && e) crumbs.push(nameIn(e, lang));
   }
 
-  const langBtn = (l: "fr" | "en") => (
-    <button onClick={() => setLang(l)} aria-pressed={lang === l}
-      className={`p-0.5 text-sm font-bold ${lang === l ? "text-ink" : "text-faint hover:text-muted"}`}>
-      {l.toUpperCase()}
-    </button>
-  );
-
   return (
-    <header className="mb-7 flex items-center justify-between border-b border-line pt-[18px] pb-4">
-      <nav className="text-[14.5px] text-muted">
+    <header className="mb-6 flex items-center justify-between gap-4 border-b border-line pt-4 pb-3.5 md:mb-7 md:pt-[18px] md:pb-4">
+      <nav className="min-w-0 text-[13.5px] leading-relaxed text-muted md:text-[14.5px]">
         {crumbs.map((c, i) => (
           <Fragment key={i}>
             {i > 0 && <span className="mx-2 text-[#B7C0B4]">/</span>}
@@ -43,7 +35,21 @@ export default function Topbar() {
           </Fragment>
         ))}
       </nav>
-      <div className="flex items-center gap-1.5">{langBtn("fr")}<span className="text-[#C3CCC0]">/</span>{langBtn("en")}</div>
+      {/* Sur mobile, le choix de langue est dans la barre du haut (MobileNav). */}
+      <LangSwitch className="hidden md:flex" />
     </header>
   );
+}
+
+/** Choix de la langue : FR / EN. */
+export function LangSwitch({ className = "" }: { className?: string }) {
+  const { lang } = useT();
+  const setLang = useApp((s) => s.setLang);
+  const btn = (l: "fr" | "en") => (
+    <button onClick={() => setLang(l)} aria-pressed={lang === l}
+      className={`p-0.5 text-sm font-bold ${lang === l ? "text-ink" : "text-faint hover:text-muted"}`}>
+      {l.toUpperCase()}
+    </button>
+  );
+  return <div className={`items-center gap-1.5 ${className}`}>{btn("fr")}<span className="text-[#C3CCC0]">/</span>{btn("en")}</div>;
 }
