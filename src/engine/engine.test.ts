@@ -3,6 +3,7 @@ import { PLAYGROUNDS } from "../data/playgrounds";
 import type { CellInit, Lang } from "../data/types";
 import { astUses, createEngine, type RunResult, type Scalar, type SheetCtx } from "./engine";
 import { canInsertRef, fnContext, tokenize } from "./highlight";
+import { isoSerial } from "./dates";
 import { parseRef } from "./refs";
 
 /** La feuille du bac à sable SOMME.SI, résultat en D2. */
@@ -191,3 +192,61 @@ describe("plages de tailles différentes", () => {
   });
 });
 
+
+describe("dates (numéros de série d'Excel)", () => {
+  const n = (f: string, lang: Lang = "fr") => {
+    const out = createEngine(lang).run(f, { get: () => null, isSelf: () => false });
+    return out.kind === "value" ? out.v : out.kind === "error" ? `#${out.err.code}` : out.kind;
+  };
+  it("le calendrier d'Excel, faux 29/02/1900 compris", () => {
+    expect(n("=DATE(1900;1;1)")).toBe(1);
+    expect(n("=DATE(1900;2;28)")).toBe(59);
+    expect(n("=DATE(1900;3;1)")).toBe(61);
+    expect(n("=DATE(2026;12;19)")).toBe(46375);
+    expect(isoSerial("2026-12-19T12:00")).toBe(46375.5);
+  });
+  it("DATE déborde comme Excel", () => {
+    expect(n("=DATE(2026;13;1)")).toBe(isoSerial("2027-01-01"));
+    expect(n("=DATE(2026;3;0)")).toBe(isoSerial("2026-02-28"));
+    expect(n("=DATE(26;1;1)")).toBe(isoSerial("1926-01-01"));
+    expect(n("=DATE(10000;1;1)")).toBe("#NUM");
+  });
+  it("une date tapée se lit selon la langue", () => {
+    expect(createEngine("fr").parseCell("19/12/2026")).toBe(46375);
+    expect(createEngine("en").parseCell("12/19/2026")).toBe(46375);
+    expect(createEngine("fr").parseCell("31/02/2026")).toBe("31/02/2026");
+    expect(createEngine("fr").fmtDate(46375)).toBe("19/12/2026");
+    expect(createEngine("en").fmtDate(46375)).toBe("12/19/2026");
+    expect(n('=ANNEE("19/12/2026")')).toBe(2026);
+  });
+  it("ANNEE, MOIS, JOUR, JOURSEM", () => {
+    expect([n("=ANNEE(46375)"), n("=MOIS(46375)"), n("=JOUR(46375)")]).toEqual([2026, 12, 19]);
+    expect(n("=JOURSEM(46375)")).toBe(7); // un samedi
+    expect(n("=JOURSEM(46375;2)")).toBe(6);
+    expect(n("=JOURSEM(1)")).toBe(1); // le 01/01/1900 d'Excel est un dimanche
+  });
+  it("DATEDIF et ses unités", () => {
+    const d = (u: string) => n(`=DATEDIF(DATE(2019;2;15);DATE(2026;12;14);"${u}")`);
+    expect([d("Y"), d("M"), d("YM"), d("MD"), d("D")]).toEqual([7, 93, 9, 29, 2859]);
+    expect(n('=DATEDIF(DATE(2026;12;31);DATE(2026;1;1);"Y")')).toBe("#NUM");
+    expect(n('=DATEDIF(DATE(2026;1;1);DATE(2026;12;31);"X")')).toBe("#NUM");
+  });
+  it("FIN.MOIS, MOIS.DECALER, JOURS", () => {
+    expect(n("=FIN.MOIS(DATE(2028;2;10);0)")).toBe(isoSerial("2028-02-29"));
+    expect(n("=FIN.MOIS(DATE(2026;12;5);-1)")).toBe(isoSerial("2026-11-30"));
+    expect(n("=MOIS.DECALER(DATE(2027;1;31);1)")).toBe(isoSerial("2027-02-28"));
+    expect(n("=JOURS(DATE(2027;1;1);DATE(2026;12;19))")).toBe(13);
+  });
+  it("ENT, TRONQUE, ARRONDI.SUP, ARRONDI.INF, MOD", () => {
+    expect([n("=ENT(2,7)"), n("=ENT(-2,5)"), n("=TRONQUE(-2,5)"), n("=TRONQUE(3,14159;2)")]).toEqual([2, -3, -2, 3.14]);
+    expect([n("=ARRONDI.SUP(2,1;0)"), n("=ARRONDI.INF(2,9;0)"), n("=ARRONDI.SUP(-2,1;0)")]).toEqual([3, 2, -3]);
+    expect([n("=MOD(10;3)"), n("=MOD(-3;2)"), n("=MOD(5;0)")]).toEqual([1, 1, "#DIV0"]);
+    expect(n("=ENT((DATE(2026;12;19)-DATE(1990;5;14))/365)")).toBe(36);
+  });
+  it("jours ouvrés", () => {
+    expect(n("=NB.JOURS.OUVRES(DATE(2026;12;1);DATE(2026;12;31))")).toBe(23);
+    expect(n("=NB.JOURS.OUVRES(DATE(2026;12;31);DATE(2026;12;1))")).toBe(-23);
+    expect(n("=SERIE.JOUR.OUVRE(DATE(2026;12;18);1)")).toBe(isoSerial("2026-12-21")); // vendredi → lundi
+    expect(n("=SERIE.JOUR.OUVRE(DATE(2026;12;21);-1)")).toBe(isoSerial("2026-12-18"));
+  });
+});

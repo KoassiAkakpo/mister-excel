@@ -2,8 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { CURATED } from "../data/curated";
 import type { CellInit, FnEntry, PlaygroundDef } from "../data/types";
 import { astUses, createEngine, type Scalar, type SheetCtx } from "../engine/engine";
+import { isoSerial } from "../engine/dates";
 import { canInsertRef, fnContext, tokenize } from "../engine/highlight";
-import { cellKey, parseArea, parseRef, type Cell } from "../engine/refs";
+import { cellKey, colName, parseArea, parseRef, type Cell } from "../engine/refs";
 import { useT } from "../i18n";
 import { Link } from "react-router";
 import { ENGINE_ERROR } from "../lib/decode";
@@ -43,8 +44,11 @@ export default function Playground({ e, def, ref, practicedLink }: {
   const res = parseRef(def.result)!;
   const cols = Math.max(res.c, ...def.rows.map((r) => r.length));
   const rows = Math.max(res.r, def.rows.length);
+  // Les dates des données ("2026-12-19") deviennent des numéros de série, comme dans Excel.
   const init = useCallback((v: CellInit | undefined): Scalar =>
-    v === undefined || v === null ? null : Array.isArray(v) ? pick(v as readonly [string, string]) : (v as Scalar), [pick]);
+    v === undefined || v === null ? null : Array.isArray(v) ? pick(v as readonly [string, string])
+    : typeof v === "string" ? (isoSerial(v) ?? v) : (v as Scalar), [pick]);
+  const isDate = useCallback((c: number) => !!def.dates?.includes(colName(c)), [def.dates]);
   const valueAt = useCallback((c: number, r: number): Scalar => {
     const key = cellKey(c, r);
     if (key in s.edits) return s.edits[key];
@@ -83,7 +87,7 @@ export default function Playground({ e, def, ref, practicedLink }: {
 
   const display: ResultView =
     out.kind === "blank" ? { text: "", state: "ok" }
-    : out.kind === "value" ? { text: eng.fmt(out.v), state: "ok" }
+    : out.kind === "value" ? { text: ch.date ? eng.fmtDate(out.v) : eng.fmt(out.v), state: "ok" }
     : out.kind === "error" ? { text: eng.errLabel(out.err.code), state: "err", title: eng.errMsg(out.err) }
     : out.incomplete ? { text: "…", state: "typing" }
     : { text: "⚠", state: "err", title: out.msg };
@@ -138,6 +142,7 @@ export default function Playground({ e, def, ref, practicedLink }: {
     return (s.challenge + 1) % n;
   };
   const withUnit = (v: Scalar) => {
+    if (ch.date && typeof v === "number") return eng.fmtDate(v);
     const txt = eng.fmt(v);
     if (typeof v === "string") return lang === "fr" ? `« ${txt} »` : `"${txt}"`;
     return !def.unit || typeof v !== "number" ? txt : lang === "fr" ? `${txt} ${def.unit}` : `${def.unit}${txt}`;
@@ -154,7 +159,7 @@ export default function Playground({ e, def, ref, practicedLink }: {
       if (want.kind !== "value" && want.kind !== "error") continue;
       if (want.kind === "value" && got.kind === "value" && eng.same(got.v, want.v)) continue;
       if (want.kind === "error" && got.kind === "error" && got.err.code === want.err.code) continue;
-      const cells = Object.entries(over).map(([k, v]) => `${k} = ${eng.fmt(v)}`).join(lang === "fr" ? " et " : " and ");
+      const cells = Object.entries(over).map(([k, v]) => `${k} = ${isDate(parseRef(k)!.c) ? eng.fmtDate(v) : eng.fmt(v)}`).join(lang === "fr" ? " et " : " and ");
       const show = (r: typeof got) => (r.kind === "value" ? withUnit(r.v) : r.kind === "error" ? eng.errLabel(r.err.code) : "⚠");
       return { cells, got: show(got), want: show(want) };
     }
@@ -267,7 +272,7 @@ export default function Playground({ e, def, ref, practicedLink }: {
         {tipFn ? <ArgTip en={tipFn} label={eng.fnLabel(tipFn, ctx!.name)} arg={ctx!.arg} /> : <span className="block pt-1.5">{t("pg_tipIdle")}</span>}
       </div>
 
-      <Sheet cols={cols} rows={rows} result={res} eng={eng} valueAt={valueAt}
+      <Sheet cols={cols} rows={rows} result={res} eng={eng} valueAt={valueAt} isDate={isDate}
         onEdit={(key, text) => patch({ edits: { ...s.edits, [key]: eng.parseCell(text) } })}
         display={display} highlights={highlights} picking={picking} win={win}
         onPickStart={onPickStart} onPickMove={(cell) => insertRange(cell)} />

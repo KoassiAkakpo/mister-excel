@@ -1227,6 +1227,51 @@ export const CURATED: Record<string, FnSheet> = {
       ["« McDONALD » devient « Mcdonald » : corrigez les cas particuliers à la main.", "\"McDONALD\" becomes \"Mcdonald\": fix special cases by hand."]
     ]
   },
+  DATEDIF: {
+    desc: ["Calcule l'écart entre deux dates en années, mois ou jours complets : un âge, une ancienneté, une durée de contrat.", "Works out the gap between two dates in full years, months or days: an age, a length of service, a contract's duration."],
+    args: [
+      {
+        name: ["date_début", "start_date"],
+        role: ["La date la plus ancienne (naissance, embauche…).", "The earlier date (birth, hiring…)."],
+        required: true
+      },
+      {
+        name: ["date_fin", "end_date"],
+        role: ["La date la plus récente, souvent AUJOURDHUI().", "The later date, often TODAY()."],
+        required: true
+      },
+      {
+        name: ["unité", "unit"],
+        role: ["\"Y\" années, \"M\" mois, \"D\" jours complets ; \"YM\" mois et \"MD\" jours restants ; \"YD\" jours depuis le dernier anniversaire.", "\"Y\" years, \"M\" months, \"D\" days in full; \"YM\" months and \"MD\" days left over; \"YD\" days since the last anniversary."],
+        required: true
+      }
+    ],
+    examples: [
+      {
+        title: ["Calculer un âge", "Working out an age"],
+        formula: ["=DATEDIF(B2;AUJOURDHUI();\"Y\")", "=DATEDIF(B2,TODAY(),\"Y\")"],
+        explanation: ["Les années complètes entre la naissance et aujourd'hui : l'âge exact, qui ne change que le jour de l'anniversaire. La formule est recopiée vers le bas.", "The full years between birth and today: the exact age, which only changes on the birthday. The formula is copied down."]
+      },
+      {
+        title: ["Une ancienneté en mois", "Length of service in months"],
+        formula: ["=DATEDIF(A2;B2;\"M\")", "=DATEDIF(A2,B2,\"M\")"],
+        explanation: ["Avec \"M\", DATEDIF compte les mois complets. Un mois n'est compté que s'il est entier : du 15 février au 14 mars, ça fait 0.", "With \"M\", DATEDIF counts full months. A month only counts once it's complete: 15 February to 14 March makes 0."]
+      }
+    ],
+    advanced: {
+      title: ["« 7 ans et 10 mois »", "\"7 years and 10 months\""],
+      formula: ["=DATEDIF(A2;B2;\"Y\")&\" ans et \"&DATEDIF(A2;B2;\"YM\")&\" mois\"", "=DATEDIF(A2,B2,\"Y\")&\" years and \"&DATEDIF(A2,B2,\"YM\")&\" months\""],
+      explanation: ["\"Y\" donne les années entières, \"YM\" les mois qui restent ensuite. Le & colle les morceaux en une phrase.", "\"Y\" gives the whole years, \"YM\" the months left after them. The & joins the pieces into a sentence."]
+    },
+    tips: [
+      ["DATEDIF n'apparaît ni dans la liste des fonctions d'Excel ni dans l'assistant : il faut la taper en entier. Elle marche pourtant très bien.", "DATEDIF doesn't appear in Excel's function list or in the wizard: you have to type it in full. It still works fine."],
+      ["Pour des jours, une simple soustraction suffit : B2-A2.", "For days, a plain subtraction is enough: B2-A2."]
+    ],
+    pitfalls: [
+      ["Date de début après la date de fin : #NOMBRE!. La plus ancienne vient toujours en premier.", "Start date after end date: #NUM!. The earlier date always comes first."],
+      ["Microsoft déconseille l'unité \"MD\", qui peut donner un résultat faux autour des fins de mois.", "Microsoft advises against the \"MD\" unit, which can give a wrong result around month ends."]
+    ]
+  },
   DATE: {
     desc: ["Construit une date à partir d'année, mois et jour.", "Builds a date from year, month and day."],
     args: [

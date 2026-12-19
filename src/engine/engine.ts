@@ -6,6 +6,7 @@
 
 import type { Lang } from "../data/types";
 import { BY_EN, ENTRIES } from "../lib/functions";
+import { dayOfWeek, daysInMonth, formatDate, nowSerial, parseDate, serialOf, ymdOf } from "./dates";
 import { cellKey, parseRef } from "./refs";
 
 /* ---------- Types ---------- */
@@ -32,7 +33,7 @@ export interface SheetCtx {
   isSelf(c1: number, r1: number, c2: number, r2: number): boolean;
 }
 
-export type ErrCode = "NAME" | "VALUE" | "DIV0" | "REF" | "NA" | "SOON";
+export type ErrCode = "NAME" | "VALUE" | "DIV0" | "REF" | "NA" | "NUM" | "SOON";
 
 /** Erreur Excel (#NOM?, #VALEUR!…). SOON : fonction connue mais pas encore calculée par le moteur. */
 export class XlErr {
@@ -81,7 +82,7 @@ function lev(a: string, b: string, cap: number): number {
 
 const ERR_LABEL: Record<ErrCode, readonly [string, string]> = {
   NAME: ["#NOM?", "#NAME?"], VALUE: ["#VALEUR!", "#VALUE!"], DIV0: ["#DIV/0!", "#DIV/0!"],
-  REF: ["#REF!", "#REF!"], NA: ["#N/A", "#N/A"], SOON: ["?", "?"],
+  REF: ["#REF!", "#REF!"], NA: ["#N/A", "#N/A"], NUM: ["#NOMBRE!", "#NUM!"], SOON: ["?", "?"],
 };
 const ERR_DEFAULT: Partial<Record<ErrCode, readonly [string, string]>> = {
   NAME: ["Excel ne reconnaît pas un nom dans la formule.", "Excel doesn't recognise a name in the formula."],
@@ -89,6 +90,7 @@ const ERR_DEFAULT: Partial<Record<ErrCode, readonly [string, string]>> = {
   DIV0: ["La formule divise par zéro, ou par une cellule vide.", "The formula divides by zero, or by an empty cell."],
   REF: ["La formule fait référence à une cellule impossible.", "The formula refers to an impossible cell."],
   NA: ["Valeur non disponible.", "Value not available."],
+  NUM: ["Un nombre est impossible ici, par exemple une date avant 1900.", "A number is impossible here, for example a date before 1900."],
 };
 
 const isRange = (v: unknown): v is RangeVal => typeof v === "object" && v !== null && (v as RangeVal).range === true;
@@ -414,6 +416,16 @@ function makeEngine(lang: Lang) {
     COUNTA: { min: 1, max: 255, f: (a) => a.reduce<number>((k, v) => k + (isRange(v) ? v.vals.flat().filter((x) => x !== null && x !== "").length : 1), 0) },
     ROUND: { min: 2, max: 2, f: ([x, d]) => { const n = toNum(scalar(x)), f = 10 ** Math.trunc(toNum(scalar(d))); return Math.sign(n) * Math.round(Math.abs(n) * f + 1e-9) / f; } },
     ABS: { min: 1, max: 1, f: ([x]) => Math.abs(toNum(scalar(x))) },
+    // ENT arrondit vers le bas (ENT(-2,5) = -3), TRONQUE coupe les décimales (-2).
+    INT: { min: 1, max: 1, f: ([x]) => Math.floor(toNum(scalar(x)) + 1e-12) },
+    TRUNC: { min: 1, max: 2, f: ([x, d]) => { const f = 10 ** Math.trunc(toNum(scalar(d ?? 0))), n = toNum(scalar(x)); return Math.trunc(n * f + Math.sign(n) * 1e-9) / f; } },
+    ROUNDUP: { min: 2, max: 2, f: ([x, d]) => { const n = toNum(scalar(x)), f = 10 ** Math.trunc(toNum(scalar(d))); return Math.sign(n) * Math.ceil(Math.abs(n) * f - 1e-9) / f; } },
+    ROUNDDOWN: { min: 2, max: 2, f: ([x, d]) => { const n = toNum(scalar(x)), f = 10 ** Math.trunc(toNum(scalar(d))); return Math.sign(n) * Math.floor(Math.abs(n) * f + 1e-9) / f; } },
+    MOD: { min: 2, max: 2, f: ([x, d]) => {
+      const n = toNum(scalar(x)), m = toNum(scalar(d));
+      if (m === 0) throw new XlErr("DIV0", bi("MOD divise par zéro : le diviseur ne peut pas valoir 0.", "MOD divides by zero: the divisor can't be 0."));
+      return n - m * Math.floor(n / m);
+    } },
     IF: { min: 1, max: 3, lazy: true, f: (n, E) => {
       const pick = (k: number) => E(n[k]) ?? 0;
       return toBool(scalar(E(n[0]))) ? (n.length > 1 ? pick(1) : true) : (n.length > 2 ? pick(2) : false);
@@ -695,6 +707,112 @@ function makeEngine(lang: Lang) {
       : bi(`Aucune valeur de ${areaName(where)} n'est inférieure ou égale à ${k}.`, `No value in ${areaName(where)} is less than or equal to ${k}.`));
   }
 
+
+  /* ---------- Dates (numéros de série, comme Excel) ---------- */
+  const MAX_SERIAL = 2958465; // 31/12/9999
+  /** Une date en argument : un numéro de série, ou un texte comme "19/12/2026". */
+  function dateArg(v: Value | undefined, label: string): number {
+    const x = scalar(v ?? null);
+    let n: number | null;
+    if (typeof x === "string") {
+      n = num(x) ?? parseDate(x, lang);
+      if (n === null) throw new XlErr("VALUE", bi(`${label} : « ${x} » n'est pas une date qu'Excel reconnaît. Écrivez-la comme 19/12/2026, ou utilisez DATE(2026;12;19).`, `${label}: "${x}" isn't a date Excel recognises. Write it like 12/19/2026, or use DATE(2026,12,19).`));
+    } else if (typeof x === "boolean") throw new XlErr("VALUE", bi(`${label} attend une date, pas ${toStr(x)}.`, `${label} expects a date, not ${toStr(x)}.`));
+    else n = x ?? 0;
+    if (n < 0 || n > MAX_SERIAL) throw new XlErr("NUM", bi(`${label} : ${toStr(n)} ne correspond à aucune date. Excel compte les jours à partir du 01/01/1900.`, `${label}: ${toStr(n)} isn't a valid date. Excel counts days from 01/01/1900.`));
+    return Math.floor(n);
+  }
+  const outDate = (s: number, label: string) => {
+    if (s < 0 || s > MAX_SERIAL) throw new XlErr("NUM", bi(`${label} : le résultat tombe hors du calendrier d'Excel (01/01/1900 au 31/12/9999).`, `${label}: the result falls outside Excel's calendar (01/01/1900 to 12/31/9999).`));
+    return s;
+  };
+  /** Jours fériés : dates d'une plage (ou une seule date), sans les cellules vides. */
+  function holidays(v: Value | undefined, label: string): Set<number> {
+    const out = new Set<number>();
+    if (v === undefined || v === null) return out;
+    for (const x of isRange(v) ? v.vals.flat() : [v]) if (x !== null && x !== "") out.add(dateArg(x, label));
+    return out;
+  }
+  const workday = (s: number, H: Set<number>) => { const w = dayOfWeek(s); return w !== 0 && w !== 6 && !H.has(s); };
+  /** Mois entiers entre deux dates (DATEDIF "M"). */
+  function fullMonths(a: number, b: number) {
+    const A = ymdOf(a), B = ymdOf(b);
+    return (B.y - A.y) * 12 + B.m - A.m - (B.d < A.d ? 1 : 0);
+  }
+  Object.assign(FX, {
+    DATE: { min: 3, max: 3, f: (a: Value[], label: string) => {
+      let y = Math.trunc(toNum(scalar(a[0])));
+      const m = Math.trunc(toNum(scalar(a[1]))), d = Math.trunc(toNum(scalar(a[2])));
+      if (y >= 0 && y < 1900) y += 1900;
+      if (y < 0 || y > 9999) throw new XlErr("NUM", bi(`${label} : l'année doit être comprise entre 1900 et 9999.`, `${label}: the year must be between 1900 and 9999.`));
+      return outDate(serialOf(y, m, d), label);
+    } },
+    YEAR: { min: 1, max: 1, f: (a: Value[], label: string) => ymdOf(dateArg(a[0], label)).y },
+    MONTH: { min: 1, max: 1, f: (a: Value[], label: string) => ymdOf(dateArg(a[0], label)).m },
+    DAY: { min: 1, max: 1, f: (a: Value[], label: string) => ymdOf(dateArg(a[0], label)).d },
+    TODAY: { min: 0, max: 0, f: () => Math.floor(nowSerial()) },
+    NOW: { min: 0, max: 0, f: () => nowSerial() },
+    DATEVALUE: { min: 1, max: 1, f: (a: Value[], label: string) => {
+      const x = scalar(a[0]);
+      const n = typeof x === "string" ? parseDate(x, lang) : null;
+      if (n === null) throw new XlErr("VALUE", bi(`${label} attend une date écrite en texte, par exemple "19/12/2026".`, `${label} expects a date written as text, e.g. "12/19/2026".`));
+      return Math.floor(n);
+    } },
+    DAYS: { min: 2, max: 2, f: (a: Value[], label: string) => dateArg(a[0], label) - dateArg(a[1], label) },
+    DATEDIF: { min: 3, max: 3, f: (a: Value[], label: string) => {
+      const s = dateArg(a[0], label), e = dateArg(a[1], label), unit = str(a[2]).toUpperCase();
+      if (s > e) throw new XlErr("NUM", bi(`${label} : la date de début doit venir avant la date de fin. Inversez les deux dates.`, `${label}: the start date must come before the end date. Swap the two dates.`));
+      const S = ymdOf(s), F = ymdOf(e);
+      switch (unit) {
+        case "D": return e - s;
+        case "M": return fullMonths(s, e);
+        case "Y": return Math.floor(fullMonths(s, e) / 12);
+        case "YM": return fullMonths(s, e) % 12;
+        case "MD": {
+          if (F.d >= S.d) return F.d - S.d;
+          const pm = F.m === 1 ? { y: F.y - 1, m: 12 } : { y: F.y, m: F.m - 1 };
+          return daysInMonth(pm.y, pm.m) - S.d + F.d;
+        }
+        case "YD": {
+          let start = serialOf(F.y, S.m, Math.min(S.d, daysInMonth(F.y, S.m)));
+          if (start > e) start = serialOf(F.y - 1, S.m, Math.min(S.d, daysInMonth(F.y - 1, S.m)));
+          return e - start;
+        }
+      }
+      throw new XlErr("NUM", bi(`${label} : l'unité doit être "Y" (années), "M" (mois), "D" (jours), "YM", "MD" ou "YD".`, `${label}: the unit must be "Y" (years), "M" (months), "D" (days), "YM", "MD" or "YD".`));
+    } },
+    EDATE: { min: 2, max: 2, f: (a: Value[], label: string) => {
+      const { y, m, d } = ymdOf(dateArg(a[0], label)), k = Math.trunc(toNum(scalar(a[1])));
+      const t = serialOf(y, m + k, 1), T = ymdOf(t);
+      return outDate(serialOf(T.y, T.m, Math.min(d, daysInMonth(T.y, T.m))), label);
+    } },
+    EOMONTH: { min: 2, max: 2, f: (a: Value[], label: string) => {
+      const { y, m } = ymdOf(dateArg(a[0], label)), k = Math.trunc(toNum(scalar(a[1])));
+      return outDate(serialOf(y, m + k + 1, 0), label);
+    } },
+    WEEKDAY: { min: 1, max: 2, f: (a: Value[], label: string) => {
+      const w = dayOfWeek(dateArg(a[0], label)), type = intArg(a[1], 1);
+      if (type === 1 || type === 17) return w + 1;
+      if (type === 2 || type === 11) return ((w + 6) % 7) + 1;
+      if (type === 3) return (w + 6) % 7;
+      if (type >= 12 && type <= 16) return ((w - (type - 10) + 7) % 7) + 1;
+      throw new XlErr("NUM", bi(`${label} : le type doit valoir 1 (dimanche = 1), 2 (lundi = 1) ou 3 (lundi = 0).`, `${label}: the type must be 1 (Sunday = 1), 2 (Monday = 1) or 3 (Monday = 0).`));
+    } },
+    NETWORKDAYS: { min: 2, max: 3, f: (a: Value[], label: string) => {
+      const s = dateArg(a[0], label), e = dateArg(a[1], label), H = holidays(a[2], label);
+      const [lo, hi] = s <= e ? [s, e] : [e, s];
+      let n = 0;
+      for (let d = lo; d <= hi; d++) if (workday(d, H)) n++;
+      return s <= e ? n : -n;
+    } },
+    WORKDAY: { min: 2, max: 3, f: (a: Value[], label: string) => {
+      let d = dateArg(a[0], label);
+      const k = Math.trunc(toNum(scalar(a[1]))), H = holidays(a[2], label), step = k < 0 ? -1 : 1;
+      for (let left = Math.abs(k); left > 0;) { d += step; if (workday(d, H)) left--; }
+      return outDate(d, label);
+    } },
+  } satisfies Record<string, FnImpl>);
+
   function argCountMsg(label: string, spec: FnImpl, k: number) {
     if (spec.min === spec.max) return bi(`${label} attend ${spec.min} argument(s), et la formule en donne ${k}.`, `${label} expects ${spec.min} argument(s), and the formula gives ${k}.`);
     if (k < spec.min) return bi(`${label} attend au moins ${spec.min} arguments, et la formule en donne ${k}.`, `${label} expects at least ${spec.min} arguments, and the formula gives ${k}.`);
@@ -750,7 +868,7 @@ function makeEngine(lang: Lang) {
   const fmt = (v: Scalar) => (v === null ? "" : typeof v === "number" ? nf.format(v) : typeof v === "boolean" ? toStr(v) : v);
   /** Texte saisi dans une cellule → valeur. */
   function parseCell(s: string): Scalar {
-    const n = num(s);
+    const n = num(s) ?? parseDate(s, lang);
     if (n !== null) return n;
     const t = s.trim();
     if (!t) return null;
@@ -761,6 +879,8 @@ function makeEngine(lang: Lang) {
 
   return {
     lang, run, parse, fnLookup, fnLabel, fmt, parseCell,
+    /** Numéro de série affiché comme une date : 19/12/2026 (fr), 12/19/2026 (en). */
+    fmtDate: (v: Scalar) => (typeof v === "number" && v >= 1 && v < 2958466 ? formatDate(v, lang) : fmt(v)),
     /** Texte à mettre dans une cellule en cours d'édition (sans séparateur de milliers). */
     toInputText: (v: Scalar) => (typeof v === "number" ? toStr(v) : fmt(v)),
     errLabel: (code: ErrCode) => ERR_LABEL[code][fr ? 0 : 1],

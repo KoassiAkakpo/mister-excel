@@ -90,6 +90,8 @@ export interface Challenge {
   /** Autres valeurs de cellules (par exemple { B2: 10 }) avec lesquelles la formule doit aussi donner le bon résultat.
       Évite qu'une condition fausse passe par hasard, et fournit un contre-exemple à l'apprenant. */
   probes?: Record<string, CellInit>[];
+  /** Le résultat est une date : on l'affiche 19/12/2026 et non 46375. */
+  date?: boolean;
 }
 
 export interface PlaygroundDef {
@@ -98,6 +100,8 @@ export interface PlaygroundDef {
   /** Étiquette affichée juste au-dessus de la cellule résultat. */
   resultLabel: Bi;
   unit?: string;
+  /** Lettres des colonnes affichées en dates. Les dates s'écrivent "2026-12-19" dans rows et probes. */
+  dates?: string;
   rows: CellInit[][];
   challenges: Challenge[];
 }

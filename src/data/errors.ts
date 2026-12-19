@@ -174,6 +174,12 @@ export const ERRORS: ExcelError[] = [
     meaning: ["Le calcul donne un nombre impossible ou trop grand pour Excel, ou une fonction n'arrive pas à trouver de solution.", "The calculation gives a number that's impossible or too large for Excel, or a function can't find a solution."],
     cases: [
       {
+        cause: ["Deux dates dans le mauvais ordre", "Two dates in the wrong order"],
+        explain: ["DATEDIF veut la date de début d'abord, puis la date de fin. Dans l'autre sens, elle renvoie #NOMBRE! au lieu d'un nombre négatif.", "DATEDIF wants the start date first, then the end date. The other way round, it returns #NUM! instead of a negative number."],
+        formula: ['=DATEDIF(DATE(2026;12;31);DATE(2026;1;1);"M")', '=DATEDIF(DATE(2026,12,31),DATE(2026,1,1),"M")'],
+        fix: ['=DATEDIF(DATE(2026;1;1);DATE(2026;12;31);"M")', '=DATEDIF(DATE(2026,1,1),DATE(2026,12,31),"M")'],
+      },
+      {
         cause: ["Une opération impossible", "An impossible operation"],
         explain: ["=RACINE(-4) : un nombre négatif n'a pas de racine carrée. Vérifiez le signe de la valeur, ou utilisez ABS.", "=SQRT(-4): a negative number has no square root. Check the value's sign, or use ABS."],
       },
@@ -183,7 +189,7 @@ export const ERRORS: ExcelError[] = [
       },
     ],
     protect: ["Contrôlez les valeurs d'entrée (signe, ordre de grandeur) avant le calcul, par exemple avec SI.", "Check the input values (sign, order of magnitude) before calculating, for example with IF."],
-    fns: ["SQRT", "ABS", "IRR", "RATE"],
+    fns: ["DATEDIF", "SQRT", "ABS", "IRR", "RATE"],
   },
   {
     id: "spill",

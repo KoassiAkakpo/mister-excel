@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createEngine, type Scalar, type SheetCtx } from "../engine/engine";
+import { isoSerial } from "../engine/dates";
 import { cellKey, parseRef } from "../engine/refs";
 import { PLAYGROUND_IDS } from "./playgroundIds";
 import { PLAYGROUNDS } from "./playgrounds";
@@ -8,7 +9,10 @@ import type { CellInit, Lang } from "./types";
 /** La feuille d'un bac à sable, avec éventuellement des cellules remplacées (comme les contrôles d'un défi). */
 function sheetOf(en: string, lang: Lang, over: Record<string, CellInit> = {}): SheetCtx {
   const pg = PLAYGROUNDS[en], res = parseRef(pg.result)!;
-  const val = (v: CellInit | undefined): Scalar => (Array.isArray(v) ? v[lang === "fr" ? 0 : 1] : (v ?? null)) as Scalar;
+  const val = (v: CellInit | undefined): Scalar => {
+    const x = (Array.isArray(v) ? v[lang === "fr" ? 0 : 1] : (v ?? null)) as Scalar;
+    return typeof x === "string" ? (isoSerial(x) ?? x) : x;
+  };
   return {
     get: (c, r) => {
       if (c === res.c && r === res.r) return null;
@@ -62,6 +66,13 @@ describe("résultats attendus", () => {
   it("SUBSTITUE", () => expect(sol("SUBSTITUTE")).toEqual(["771234567", "+221 76 555 12 34", 3, 1250]));
   it("SI.NON.DISP", () => expect(sol("IFNA")).toEqual([12.5, 37.5, "Calculatrice", 12.5]));
   it("ESTNUM", () => expect(sol("ISNUMBER")).toEqual(["Nombre", "À corriger", "Oui", "Vide"]));
+  // Les dates sont des numéros de série, comme dans Excel.
+  const d = (iso: string) => isoSerial(iso);
+  it("DATE", () => expect(sol("DATE")).toEqual([d("2008-03-14"), 9, d("2027-02-20"), d("2026-10-01")]));
+  // L'âge (défi 3) dépend du jour où le test tourne.
+  it("DATEDIF", () => expect(sol("DATEDIF")).toEqual([11, 42, expect.any(Number), "7 ans et 11 mois"]));
+  it("FIN.MOIS", () => expect(sol("EOMONTH")).toEqual([d("2026-11-30"), d("2027-01-31"), 13, d("2027-02-28")]));
+  it("NB.JOURS.OUVRES", () => expect(sol("NETWORKDAYS")).toEqual([14, 18, d("2027-02-01"), 4]));
 });
 
 describe("les contrôles attrapent les conditions fausses qui tombent juste", () => {
@@ -170,6 +181,25 @@ describe("les contrôles de SI.NON.DISP et ESTNUM", () => {
     expect(passes("ISNUMBER", 2, '=SI(ESTNUM(TROUVE("urgent";B2));"Oui";"Non")')).toBe(false));
   it("SIERREUR accepté… mais sans ESTNUM le défi n'est pas validé", () =>
     expect(passes("ISNUMBER", 1, '=SIERREUR(A3*0,18;"À corriger")')).toBe(true));
+});
+
+describe("les contrôles des dates", () => {
+  const passes = (en: string, i: number, f: string) => {
+    const ch = PLAYGROUNDS[en].challenges[i];
+    return [{}, ...(ch.probes ?? [])].every((o) => value(en, f, "fr", o) === value(en, ch.solution[0], "fr", o));
+  };
+  it("DATE avec le jour et le mois inversés", () => expect(passes("DATE", 0, "=DATE(D2;B2;C2)")).toBe(false));
+  it("ajouter 90 jours au lieu de 3 mois", () => expect(passes("DATE", 2, "=E5+90")).toBe(false));
+  it("les années divisées par 365", () => expect(passes("DATEDIF", 0, "=ENT((D2-C2)/365)")).toBe(false));
+  it("l'âge par différence d'années, sans tenir compte de l'anniversaire", () =>
+    expect(passes("DATEDIF", 2, "=ANNEE(AUJOURDHUI())-ANNEE(B2)")).toBe(false));
+  it("dates inversées dans DATEDIF : #NOMBRE!", () => expect(value("DATEDIF", '=DATEDIF(D2;C2;"Y")', "fr")).toBe("#NUM"));
+  it("30 jours au lieu de la fin du mois suivant", () => expect(passes("EOMONTH", 1, "=B3+30")).toBe(false));
+  it("le 31 janvier + 1 mois tombe le 28 février", () => expect(passes("EOMONTH", 3, "=B4+30")).toBe(false));
+  it("jours ouvrés : oublier les jours fériés", () => {
+    expect(passes("NETWORKDAYS", 1, "=NB.JOURS.OUVRES(B3;C3)")).toBe(false);
+    expect(passes("NETWORKDAYS", 2, "=SERIE.JOUR.OUVRE(B4;15)")).toBe(false);
+  });
 });
 
 describe("liste des bacs à sable", () => {

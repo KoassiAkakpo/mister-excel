@@ -1364,6 +1364,55 @@ export const GRIDS: Record<string, ExampleGrid[]> = {
       noteAt: "B5"
     }
   ],
+  DATEDIF: [
+    {
+      rows: [
+        [["Nom", "Name"], ["Né(e) le", "Born on"], ["Âge", "Age"]],
+        ["Aminata Diop", "1990-05-14"],
+        ["Moussa Ndiaye", "1985-11-30", 41],
+        ["Awa Fall", "1998-01-08", 28]
+      ],
+      at: "C2",
+      result: [
+        [36]
+      ],
+      fmt: {
+        B: "date"
+      },
+      note: ["Calculé le 19/12/2026", "Worked out on 12/19/2026"],
+      noteAt: "E2"
+    },
+    {
+      rows: [
+        [["Embauche", "Hired"], ["Aujourd'hui", "Today"], ["Mois complets", "Full months"]],
+        ["2019-02-15", "2026-12-19"]
+      ],
+      at: "C2",
+      result: [
+        [94]
+      ],
+      fmt: {
+        A: "date",
+        B: "date"
+      },
+      note: ["7 ans et 10 mois = 94 mois", "7 years 10 months = 94 months"],
+      noteAt: "C4"
+    },
+    {
+      rows: [
+        [["Embauche", "Hired"], ["Aujourd'hui", "Today"], ["Ancienneté", "Service"]],
+        ["2019-02-15", "2026-12-19"]
+      ],
+      at: "C2",
+      result: [
+        [["7 ans et 10 mois", "7 years and 10 months"]]
+      ],
+      fmt: {
+        A: "date",
+        B: "date"
+      }
+    }
+  ],
   DATE: [
     {
       rows: [

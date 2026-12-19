@@ -842,5 +842,183 @@ export const PLAYGROUNDS: Record<string, PlaygroundDef> = {
         probes: [{ A4: 950 }, { A4: "abc" }]
       }
     ]
+  },
+  DATE: {
+    result: "F2",
+    resultLabel: ["Résultat", "Result"],
+    dates: "E",
+    rows: [
+      [["Élève", "Student"], ["Jour naiss.", "Birth day"], ["Mois naiss.", "Birth month"], ["Année naiss.", "Birth year"], ["Inscrit le", "Enrolled on"]],
+      ["Aminata Diop", 14, 3, 2008, "2026-09-02"],
+      ["Moussa Ndiaye", 5, 11, 2009, "2026-09-15"],
+      ["Fatou Sall", 28, 2, 2008, "2026-10-12"],
+      ["Ibrahima Sow", 9, 7, 2009, "2026-11-20"]
+    ],
+    challenges: [
+      {
+        task: ["Le jour, le mois et l'année de naissance sont dans trois colonnes. Assemblez la date de naissance d'Aminata (ligne 2) en une vraie date.", "The birth day, month and year are in three columns. Put Aminata's birth date (row 2) together as a real date."],
+        hint: ["DATE prend les morceaux dans l'ordre année, mois, jour : DATE(D2;C2;B2).", "DATE takes the parts in the order year, month, day: DATE(D2,C2,B2)."],
+        solution: ["=DATE(D2;C2;B2)", "=DATE(D2,C2,B2)"],
+        mustUse: "DATE",
+        date: true,
+        probes: [{ B2: 20, C2: 1, D2: 2009 }]
+      },
+      {
+        task: ["En quel mois Aminata s'est-elle inscrite ? Donnez le numéro du mois de la date E2.", "Which month did Aminata enrol in? Give the month number of the date in E2."],
+        hint: ["MOIS(E2) renvoie le mois d'une date, de 1 à 12. ANNEE et JOUR font de même pour l'année et le jour.", "MONTH(E2) returns a date's month, from 1 to 12. YEAR and DAY do the same for the year and the day."],
+        solution: ["=MOIS(E2)", "=MONTH(E2)"],
+        mustUse: "MONTH",
+        probes: [{ E2: "2026-01-15" }]
+      },
+      {
+        task: ["La période d'essai dure 3 mois. Calculez sa date de fin pour Ibrahima (ligne 5) : le même jour, 3 mois après son inscription.", "The trial period lasts 3 months. Work out when it ends for Ibrahima (row 5): the same day, 3 months after enrolling."],
+        hint: ["Démontez la date, ajoutez 3 au mois, remontez-la : DATE(ANNEE(E5);MOIS(E5)+3;JOUR(E5)). Un mois 14 passe tout seul en février de l'année suivante.", "Take the date apart, add 3 to the month, put it back together: DATE(YEAR(E5),MONTH(E5)+3,DAY(E5)). A 14th month rolls over to February of the next year on its own."],
+        solution: ["=DATE(ANNEE(E5);MOIS(E5)+3;JOUR(E5))", "=DATE(YEAR(E5),MONTH(E5)+3,DAY(E5))"],
+        mustUse: ["DATE", "MONTH"],
+        date: true,
+        probes: [{ E5: "2026-09-02" }]
+      },
+      {
+        task: ["Les factures partent le 1er du mois d'inscription. Quelle est cette date pour Fatou (ligne 4) ?", "Invoices go out on the 1st of the month of enrolment. What's that date for Fatou (row 4)?"],
+        hint: ["Gardez l'année et le mois de E4, et mettez 1 comme jour : DATE(ANNEE(E4);MOIS(E4);1).", "Keep the year and month of E4, and use 1 as the day: DATE(YEAR(E4),MONTH(E4),1)."],
+        solution: ["=DATE(ANNEE(E4);MOIS(E4);1)", "=DATE(YEAR(E4),MONTH(E4),1)"],
+        mustUse: "DATE",
+        bonus: true,
+        date: true,
+        probes: [{ E4: "2027-01-25" }]
+      }
+    ]
+  },
+  DATEDIF: {
+    result: "E2",
+    resultLabel: ["Résultat", "Result"],
+    dates: "BCD",
+    rows: [
+      [["Employé", "Employee"], ["Né(e) le", "Born on"], ["Embauché(e) le", "Hired on"], ["Départ prévu", "Leaves on"]],
+      ["Aminata Diop", "1990-05-14", "2015-09-01", "2027-08-31"],
+      ["Moussa Ndiaye", "1985-11-30", "2019-02-15", "2027-02-14"],
+      ["Awa Fall", "1998-01-08", "2023-06-01", "2026-12-31"],
+      ["Cheikh Ba", "2001-07-22", "2024-10-07", "2027-10-06"]
+    ],
+    challenges: [
+      {
+        task: ["Combien d'années complètes Aminata aura-t-elle passées dans l'entreprise, de son embauche (C2) à son départ (D2) ?", "How many full years will Aminata have spent at the company, from being hired (C2) to leaving (D2)?"],
+        hint: ["DATEDIF(début;fin;\"Y\") compte les années complètes. La date de début vient toujours en premier.", "DATEDIF(start,end,\"Y\") counts full years. The start date always comes first."],
+        solution: ["=DATEDIF(C2;D2;\"Y\")", "=DATEDIF(C2,D2,\"Y\")"],
+        mustUse: "DATEDIF",
+        probes: [{ D2: "2027-09-01" }]
+      },
+      {
+        task: ["Le contrat d'Awa (ligne 4) dure combien de mois complets ?", "How many full months does Awa's contract (row 4) last?"],
+        hint: ["Même fonction, autre unité : \"M\" compte les mois complets.", "Same function, another unit: \"M\" counts full months."],
+        solution: ["=DATEDIF(C4;D4;\"M\")", "=DATEDIF(C4,D4,\"M\")"],
+        mustUse: "DATEDIF",
+        probes: [{ C4: "2023-06-30", D4: "2023-12-29" }]
+      },
+      {
+        task: ["Quel âge a Aminata aujourd'hui ? Comptez les années complètes depuis sa naissance (B2).", "How old is Aminata today? Count the full years since she was born (B2)."],
+        hint: ["La date de fin est celle du jour : AUJOURDHUI(). DATEDIF(B2;AUJOURDHUI();\"Y\") reste juste demain, et l'an prochain.", "The end date is today's: TODAY(). DATEDIF(B2,TODAY(),\"Y\") stays right tomorrow, and next year."],
+        solution: ["=DATEDIF(B2;AUJOURDHUI();\"Y\")", "=DATEDIF(B2,TODAY(),\"Y\")"],
+        mustUse: ["DATEDIF", "TODAY"],
+        probes: [{ B2: "1990-01-01" }, { B2: "1990-12-31" }]
+      },
+      {
+        task: ["Affichez l'ancienneté de Moussa (ligne 3) à son départ sous la forme « 7 ans et 11 mois ».", "Show Moussa's length of service (row 3) when he leaves, as \"7 years and 11 months\"."],
+        hint: ["\"Y\" donne les années, \"YM\" les mois qui restent après les années entières. Collez le tout avec & : DATEDIF(C3;D3;\"Y\")&\" ans et \"&DATEDIF(C3;D3;\"YM\")&\" mois\".", "\"Y\" gives the years, \"YM\" the months left over after the whole years. Join it all with &: DATEDIF(C3,D3,\"Y\")&\" years and \"&DATEDIF(C3,D3,\"YM\")&\" months\"."],
+        solution: ["=DATEDIF(C3;D3;\"Y\")&\" ans et \"&DATEDIF(C3;D3;\"YM\")&\" mois\"", "=DATEDIF(C3,D3,\"Y\")&\" years and \"&DATEDIF(C3,D3,\"YM\")&\" months\""],
+        mustUse: "DATEDIF",
+        bonus: true,
+        probes: [{ D3: "2027-05-20" }]
+      }
+    ]
+  },
+  EOMONTH: {
+    result: "D2",
+    resultLabel: ["Résultat", "Result"],
+    dates: "B",
+    rows: [
+      [["Facture", "Invoice"], ["Émise le", "Issued on"], ["Montant (FCFA)", "Amount (CFA)"]],
+      ["F-101", "2026-11-17", 250000],
+      ["F-102", "2026-12-05", 180000],
+      ["F-103", "2027-01-31", 95000],
+      ["F-104", "2026-02-10", 320000]
+    ],
+    challenges: [
+      {
+        task: ["Quel est le dernier jour du mois de la facture F-101 (B2) ?", "What's the last day of the month of invoice F-101 (B2)?"],
+        hint: ["FIN.MOIS(B2;0) : 0 mois de décalage, on reste dans le mois de la date. Février, mois de 30 ou 31 jours : elle s'en occupe.", "EOMONTH(B2,0): an offset of 0 months, you stay in the date's month. February, 30- or 31-day months: it handles them."],
+        solution: ["=FIN.MOIS(B2;0)", "=EOMONTH(B2,0)"],
+        mustUse: "EOMONTH",
+        date: true,
+        probes: [{ B2: "2026-02-10" }]
+      },
+      {
+        task: ["F-102 (B3) se paie « fin de mois suivant ». Quelle est son échéance ?", "F-102 (B3) is due \"end of next month\". What's its due date?"],
+        hint: ["Le 2e argument décale de mois entiers : 1 donne la fin du mois suivant.", "The 2nd argument shifts by whole months: 1 gives the end of the next month."],
+        solution: ["=FIN.MOIS(B3;1)", "=EOMONTH(B3,1)"],
+        mustUse: "EOMONTH",
+        date: true,
+        probes: [{ B3: "2027-01-20" }]
+      },
+      {
+        task: ["Combien de jours reste-t-il dans le mois après l'émission de F-101 (B2) ?", "How many days are left in the month after F-101 (B2) was issued?"],
+        hint: ["Une date est un nombre de jours : on peut soustraire deux dates. Fin du mois moins B2.", "A date is a number of days: you can subtract one date from another. Month end minus B2."],
+        solution: ["=FIN.MOIS(B2;0)-B2", "=EOMONTH(B2,0)-B2"],
+        mustUse: "EOMONTH",
+        probes: [{ B2: "2026-02-10" }]
+      },
+      {
+        task: ["Une relance part un mois jour pour jour après l'émission de F-103 (B4). À quelle date ?", "A reminder goes out one month to the day after F-103 (B4) was issued. On what date?"],
+        hint: ["MOIS.DECALER(B4;1) garde le jour du mois. Le 31 janvier n'a pas de 31 février : Excel prend le dernier jour de février.", "EDATE(B4,1) keeps the day of the month. 31 January has no 31 February: Excel takes the last day of February."],
+        solution: ["=MOIS.DECALER(B4;1)", "=EDATE(B4,1)"],
+        mustUse: "EDATE",
+        bonus: true,
+        date: true,
+        probes: [{ B4: "2026-11-17" }]
+      }
+    ]
+  },
+  NETWORKDAYS: {
+    result: "D2",
+    resultLabel: ["Résultat", "Result"],
+    dates: "BCE",
+    rows: [
+      [["Tâche", "Task"], ["Début", "Start"], ["Fin", "End"], null, ["Jours fériés", "Holidays"]],
+      [["Collecte des données", "Data collection"], "2026-12-01", "2026-12-18", null, "2026-12-25"],
+      [["Formation", "Training"], "2026-12-14", "2027-01-08", null, "2027-01-01"],
+      [["Rapport", "Report"], "2027-01-11", "2027-01-29"]
+    ],
+    challenges: [
+      {
+        task: ["Combien de jours ouvrés dure la collecte des données, du début (B2) à la fin (C2) ?", "How many working days does the data collection last, from start (B2) to end (C2)?"],
+        hint: ["NB.JOURS.OUVRES(B2;C2) compte les jours du lundi au vendredi, les deux dates comprises.", "NETWORKDAYS(B2,C2) counts the days from Monday to Friday, both dates included."],
+        solution: ["=NB.JOURS.OUVRES(B2;C2)", "=NETWORKDAYS(B2,C2)"],
+        mustUse: "NETWORKDAYS",
+        probes: [{ C2: "2026-12-21" }]
+      },
+      {
+        task: ["Même question pour la formation (ligne 3), sans compter les jours fériés de E2:E3.", "Same question for the training (row 3), leaving out the holidays in E2:E3."],
+        hint: ["Le 3e argument liste les jours fériés : NB.JOURS.OUVRES(B3;C3;E2:E3).", "The 3rd argument lists the holidays: NETWORKDAYS(B3,C3,E2:E3)."],
+        solution: ["=NB.JOURS.OUVRES(B3;C3;E2:E3)", "=NETWORKDAYS(B3,C3,E2:E3)"],
+        mustUse: "NETWORKDAYS",
+        probes: [{ E2: "2026-12-26" }]
+      },
+      {
+        task: ["La remise du rapport est prévue 15 jours ouvrés après son début (B4), jours fériés exclus. À quelle date ?", "The report is due 15 working days after it starts (B4), holidays excluded. On what date?"],
+        hint: ["L'inverse : SERIE.JOUR.OUVRE part d'une date et avance de N jours ouvrés. SERIE.JOUR.OUVRE(B4;15;E2:E3).", "The reverse: WORKDAY starts from a date and moves forward N working days. WORKDAY(B4,15,E2:E3)."],
+        solution: ["=SERIE.JOUR.OUVRE(B4;15;E2:E3)", "=WORKDAY(B4,15,E2:E3)"],
+        mustUse: "WORKDAY",
+        date: true,
+        probes: [{ B4: "2026-12-21" }]
+      },
+      {
+        task: ["Combien de jours de week-end tombent pendant la collecte des données (B2 à C2) ?", "How many weekend days fall during the data collection (B2 to C2)?"],
+        hint: ["Tous les jours (C2-B2+1), moins les jours ouvrés.", "All the days (C2-B2+1), minus the working days."],
+        solution: ["=C2-B2+1-NB.JOURS.OUVRES(B2;C2)", "=C2-B2+1-NETWORKDAYS(B2,C2)"],
+        mustUse: "NETWORKDAYS",
+        bonus: true,
+        probes: [{ C2: "2026-12-20" }]
+      }
+    ]
   }
 };

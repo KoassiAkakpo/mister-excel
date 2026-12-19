@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createEngine, type Scalar, type SheetCtx } from "../engine/engine";
+import { isoSerial } from "../engine/dates";
 import { parseArea, parseRef } from "../engine/refs";
 import { CURATED } from "./curated";
 import { GRIDS } from "./grids";
@@ -8,8 +9,11 @@ import type { CellInit, Example, ExampleGrid, Lang } from "./types";
 /* Les mini-feuilles des exemples : chaque formule doit pointer vers ses données
    et, quand le moteur sait la calculer, donner le résultat affiché. */
 
-const pickCell = (v: CellInit | undefined, lang: Lang): Scalar =>
-  (Array.isArray(v) ? v[lang === "fr" ? 0 : 1] : (v ?? null)) as Scalar;
+/** Valeur d'une cellule pour le moteur : les dates "2026-12-19" deviennent des numéros de série, comme dans Excel. */
+function pickCell(v: CellInit | undefined, lang: Lang): Scalar {
+  const x = (Array.isArray(v) ? v[lang === "fr" ? 0 : 1] : (v ?? null)) as Scalar;
+  return typeof x === "string" ? (isoSerial(x) ?? x) : x;
+}
 
 function sheetOf(g: ExampleGrid, lang: Lang): SheetCtx {
   const at = parseRef(g.at)!;
@@ -28,6 +32,10 @@ const illustrated: [string, Example, ExampleGrid][] = Object.entries(GRIDS).flat
   examplesOf(en).map((x, i) => [`${en} exemple ${i + 1}`, x, gs[i]] as [string, Example, ExampleGrid]));
 
 describe("mini-feuilles des exemples", () => {
+  // Les grilles d'AUJOURDHUI et MAINTENANT ont été « calculées » le 19/12/2026 à 14:35.
+  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 11, 19, 14, 35)); });
+  afterAll(() => { vi.useRealTimers(); });
+
   it("il y en a", () => expect(illustrated.length).toBeGreaterThan(0));
 
   // GRIDS suit l'ordre des exemples de CURATED : une grille en trop ou en moins décalerait tout.

@@ -19,7 +19,7 @@ const PATTERNS: [ErrorId, RegExp][] = [
   ["hash", /#{3,}/],
 ];
 
-export const ENGINE_ERROR: Partial<Record<ErrCode, ErrorId>> = { NA: "na", VALUE: "value", NAME: "name", DIV0: "div0", REF: "ref" };
+export const ENGINE_ERROR: Partial<Record<ErrCode, ErrorId>> = { NA: "na", VALUE: "value", NAME: "name", DIV0: "div0", REF: "ref", NUM: "num" };
 
 export type Finding =
   | { kind: "syntax"; msg: string }

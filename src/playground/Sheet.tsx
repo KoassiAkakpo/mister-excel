@@ -5,12 +5,14 @@ import { cellKey, colName, type Cell } from "../engine/refs";
 export interface ResultView { text: string; state: "ok" | "err" | "typing"; title?: string }
 
 /** La grille : en-têtes A B C…, numéros de ligne, cellules éditables et cellule résultat. */
-export default function Sheet({ cols, rows, result, eng, valueAt, onEdit, display, highlights, picking, win, onPickStart, onPickMove }: {
+export default function Sheet({ cols, rows, result, eng, valueAt, isDate, onEdit, display, highlights, picking, win, onPickStart, onPickMove }: {
   cols: number;
   rows: number;
   result: Cell;
   eng: Engine;
   valueAt: (c: number, r: number) => Scalar;
+  /** Colonne affichée en dates (19/12/2026). */
+  isDate: (c: number) => boolean;
   onEdit: (key: string, text: string) => void;
   display: ResultView;
   highlights: Record<string, CSSProperties>;
@@ -51,7 +53,7 @@ export default function Sheet({ cols, rows, result, eng, valueAt, onEdit, displa
                 return (
                   <td key={key} style={highlights[key]} className="h-9 min-w-[118px] border border-line p-0 transition-colors"
                     onMouseDown={pick} onMouseEnter={() => onPickMove({ c, r })}>
-                    <SheetCell cellRef={key} value={valueAt(c, r)} head={r === 1} eng={eng} onEdit={onEdit} />
+                    <SheetCell cellRef={key} value={valueAt(c, r)} head={r === 1} date={r > 1 && isDate(c)} eng={eng} onEdit={onEdit} />
                   </td>
                 );
               })}
@@ -64,9 +66,11 @@ export default function Sheet({ cols, rows, result, eng, valueAt, onEdit, displa
 }
 
 /** Cellule éditable : affiche la valeur formatée (1 250), et le nombre brut pendant l'édition (1250). */
-function SheetCell({ cellRef, value, head, eng, onEdit }: {
-  cellRef: string; value: Scalar; head: boolean; eng: Engine; onEdit: (key: string, text: string) => void;
+function SheetCell({ cellRef, value, head, date, eng, onEdit }: {
+  cellRef: string; value: Scalar; head: boolean; date: boolean; eng: Engine; onEdit: (key: string, text: string) => void;
 }) {
+  // Une date s'affiche et se modifie comme dans Excel : 19/12/2026, pas 46375.
+  const shown = date && typeof value === "number" ? eng.fmtDate(value) : null;
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <input
@@ -74,8 +78,8 @@ function SheetCell({ cellRef, value, head, eng, onEdit }: {
       data-cell={cellRef}
       spellCheck={false}
       autoComplete="off"
-      value={draft ?? eng.fmt(value)}
-      onFocus={(ev) => { setDraft(eng.toInputText(value)); ev.target.select(); }}
+      value={draft ?? shown ?? eng.fmt(value)}
+      onFocus={(ev) => { setDraft(shown ?? eng.toInputText(value)); ev.target.select(); }}
       onBlur={() => setDraft(null)}
       onChange={(ev) => { setDraft(ev.target.value); onEdit(cellRef, ev.target.value); }}
       onKeyDown={(ev) => {
