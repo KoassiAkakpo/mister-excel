@@ -755,5 +755,92 @@ export const PLAYGROUNDS: Record<string, PlaygroundDef> = {
         probes: [{ B2: "300 FCFA" }]
       }
     ]
+  },
+  IFNA: {
+    result: "G2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Code", "Code"], ["Produit", "Product"], ["Prix (€)", "Price (€)"], null, ["Code cherché", "Code to find"], ["Quantité", "Quantity"]],
+      ["P-101", ["Cahier", "Notebook"], 1.5, null, "P-104", 3],
+      ["P-102", ["Stylo bleu", "Blue pen"], 0.8],
+      ["P-103", ["Classeur", "Binder"], 3.2],
+      ["P-104", ["Calculatrice", "Calculator"], 12.5],
+      ["P-105", ["Agrafeuse", "Stapler"], ["à définir", "to be set"]],
+      ["P-106", ["Règle", "Ruler"], 1.2]
+    ],
+    challenges: [
+      {
+        task: ["Affichez le prix du code en E2, ou « Inconnu » si ce code n'existe pas.", "Show the price of the code in E2, or \"Unknown\" if that code doesn't exist."],
+        hint: ["SI.NON.DISP s'utilise comme SIERREUR : SI.NON.DISP(RECHERCHEV(E2;A2:C7;3;FAUX);\"Inconnu\"). Essayez P-999 en E2.", "IFNA is used like IFERROR: IFNA(VLOOKUP(E2,A2:C7,3,FALSE),\"Unknown\"). Try P-999 in E2."],
+        solution: ["=SI.NON.DISP(RECHERCHEV(E2;A2:C7;3;FAUX);\"Inconnu\")", "=IFNA(VLOOKUP(E2,A2:C7,3,FALSE),\"Unknown\")"],
+        mustUse: ["IFNA", "VLOOKUP"],
+        probes: [{ E2: "P-999" }, { E2: "P-102" }]
+      },
+      {
+        task: ["Calculez le montant : le prix du code en E2 × la quantité en F2. Un code inconnu donne 0… mais une vraie erreur doit rester visible.", "Work out the amount: the price of the code in E2 × the quantity in F2. An unknown code gives 0… but a real error must stay visible."],
+        hint: ["SI.NON.DISP(RECHERCHEV(E2;A2:C7;3;FAUX)*F2;0). Tapez P-105 en E2 : son prix est du texte, le calcul donne #VALEUR!. C'est une vraie erreur à corriger, et SI.NON.DISP la laisse voir, alors que SIERREUR l'aurait cachée derrière un 0.", "IFNA(VLOOKUP(E2,A2:C7,3,FALSE)*F2,0). Type P-105 in E2: its price is text, so the calculation gives #VALUE!. That's a real error to fix, and IFNA lets it show, whereas IFERROR would have hidden it behind a 0."],
+        solution: ["=SI.NON.DISP(RECHERCHEV(E2;A2:C7;3;FAUX)*F2;0)", "=IFNA(VLOOKUP(E2,A2:C7,3,FALSE)*F2,0)"],
+        mustUse: ["IFNA", "VLOOKUP"],
+        probes: [{ E2: "P-999" }, { E2: "P-105" }, { F2: 10 }]
+      },
+      {
+        task: ["Affichez le nom du produit, ou laissez la cellule vide si le code est inconnu.", "Show the product's name, or leave the cell empty if the code is unknown."],
+        hint: ["Deux guillemets collés, \"\", forment un texte vide : la cellule a l'air vide.", "Two quotes side by side, \"\", make an empty text: the cell looks empty."],
+        solution: ["=SI.NON.DISP(RECHERCHEV(E2;A2:C7;2;FAUX);\"\")", "=IFNA(VLOOKUP(E2,A2:C7,2,FALSE),\"\")"],
+        mustUse: ["IFNA", "VLOOKUP"],
+        probes: [{ E2: "P-999" }, { E2: "P-106" }]
+      },
+      {
+        task: ["Le prix du code en E2, ou « Inconnu », mais avec RECHERCHEX : plus besoin de SI.NON.DISP.", "The price of the code in E2, or \"Unknown\", but with XLOOKUP: no need for IFNA anymore."],
+        hint: ["Le 4e argument de RECHERCHEX dit quoi afficher si la valeur est introuvable : RECHERCHEX(E2;A2:A7;C2:C7;\"Inconnu\").", "XLOOKUP's 4th argument says what to show if the value can't be found: XLOOKUP(E2,A2:A7,C2:C7,\"Unknown\")."],
+        solution: ["=RECHERCHEX(E2;A2:A7;C2:C7;\"Inconnu\")", "=XLOOKUP(E2,A2:A7,C2:C7,\"Unknown\")"],
+        mustUse: "XLOOKUP",
+        bonus: true,
+        probes: [{ E2: "P-999" }]
+      }
+    ]
+  },
+  ISNUMBER: {
+    result: "D2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Montant saisi", "Amount as typed"], ["Commentaire", "Comment"]],
+      [1200, ["Livraison urgente", "Urgent delivery"]],
+      ["850 €", "RAS"],
+      [null, ["Client à rappeler", "Call the client back"]],
+      [950, ["Urgent : stock bas", "Urgent: low stock"]],
+      ["1500 FCFA", null]
+    ],
+    challenges: [
+      {
+        task: ["Le montant en A2 est-il un vrai nombre ? Affichez « Nombre » ou « Texte ».", "Is the amount in A2 a real number? Show \"Number\" or \"Text\"."],
+        hint: ["ESTNUM(A2) renvoie VRAI si A2 contient un nombre. Placez-la dans un SI : SI(ESTNUM(A2);\"Nombre\";\"Texte\").", "ISNUMBER(A2) returns TRUE if A2 holds a number. Put it inside an IF: IF(ISNUMBER(A2),\"Number\",\"Text\")."],
+        solution: ["=SI(ESTNUM(A2);\"Nombre\";\"Texte\")", "=IF(ISNUMBER(A2),\"Number\",\"Text\")"],
+        mustUse: ["ISNUMBER", "IF"],
+        probes: [{ A2: "1200 FCFA" }]
+      },
+      {
+        task: ["Calculez la TVA à 18 % du montant en A3, seulement si c'est un nombre. Sinon, affichez « À corriger ».", "Work out 18% VAT on the amount in A3, only if it's a number. Otherwise, show \"To fix\"."],
+        hint: ["On vérifie avant de calculer, au lieu de cacher l'erreur après : SI(ESTNUM(A3);A3*0,18;\"À corriger\").", "Check before calculating, instead of hiding the error afterwards: IF(ISNUMBER(A3),A3*0.18,\"To fix\")."],
+        solution: ["=SI(ESTNUM(A3);A3*0,18;\"À corriger\")", "=IF(ISNUMBER(A3),A3*0.18,\"To fix\")"],
+        mustUse: "ISNUMBER",
+        probes: [{ A3: 1000 }]
+      },
+      {
+        task: ["Le commentaire en B2 contient-il le mot « urgent » ? Affichez « Oui » ou « Non ».", "Does the comment in B2 contain the word \"urgent\"? Show \"Yes\" or \"No\"."],
+        hint: ["CHERCHE(\"urgent\";B2) donne la position du mot s'il est là, et #VALEUR! sinon. ESTNUM transforme ça en VRAI ou FAUX : SI(ESTNUM(CHERCHE(\"urgent\";B2));\"Oui\";\"Non\").", "SEARCH(\"urgent\",B2) gives the word's position if it's there, and #VALUE! otherwise. ISNUMBER turns that into TRUE or FALSE: IF(ISNUMBER(SEARCH(\"urgent\",B2)),\"Yes\",\"No\")."],
+        solution: ["=SI(ESTNUM(CHERCHE(\"urgent\";B2));\"Oui\";\"Non\")", "=IF(ISNUMBER(SEARCH(\"urgent\",B2)),\"Yes\",\"No\")"],
+        mustUse: ["ISNUMBER", "SEARCH"],
+        probes: [{ B2: "RAS" }, { B2: "URGENT : rappeler" }]
+      },
+      {
+        task: ["Que contient A4 ? Affichez « Vide », « Nombre » ou « Texte ».", "What's in A4? Show \"Empty\", \"Number\" or \"Text\"."],
+        hint: ["Testez d'abord le vide avec ESTVIDE, puis le nombre avec ESTNUM, dans deux SI imbriqués.", "Test for empty first with ISBLANK, then for a number with ISNUMBER, in two nested IFs."],
+        solution: ["=SI(ESTVIDE(A4);\"Vide\";SI(ESTNUM(A4);\"Nombre\";\"Texte\"))", "=IF(ISBLANK(A4),\"Empty\",IF(ISNUMBER(A4),\"Number\",\"Text\"))"],
+        mustUse: ["ISBLANK", "ISNUMBER"],
+        bonus: true,
+        probes: [{ A4: 950 }, { A4: "abc" }]
+      }
+    ]
   }
 };

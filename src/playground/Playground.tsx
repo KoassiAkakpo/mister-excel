@@ -191,13 +191,15 @@ export default function Playground({ e, def, ref, practicedLink }: {
       }
       return say({ type: "warn", title: t("pg_wrongTitle"), body: t("pg_wrong", { v: withUnit(out.v) }) });
     }
+    // Le contre-exemple d'abord : une formule fausse dans certains cas (SIERREUR qui cache un #VALEUR!,
+    // TROUVE qui rate « URGENT »…) apprend plus qu'un simple « utilisez telle fonction ».
+    const fail = firstFailingProbe();
+    if (fail) return say({ type: "warn", title: t("pg_fragileTitle"), body: t("pg_fragile", fail) });
     const missing = [ch.mustUse ?? []].flat().find((m) => !astUses(out.ast, m));
     if (missing) {
       const n = nameIn(BY_EN[missing], lang);
       return say({ type: "warn", title: t("pg_noFnTitle", { n }), body: t("pg_noFn", { n }) });
     }
-    const fail = firstFailingProbe();
-    if (fail) return say({ type: "warn", title: t("pg_fragileTitle"), body: t("pg_fragile", fail) });
     const wasPracticed = isPracticed(e.en, useApp.getState().solved);
     markSolved(e.en, s.challenge);
     const nowSolved = useApp.getState().solved;

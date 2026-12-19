@@ -973,6 +973,79 @@ export const CURATED: Record<string, FnSheet> = {
       ["FIN.MOIS(31/01;1) donne le 28/29 février : normal, pas un bug.", "EOMONTH(31 Jan,1) gives 28/29 Feb: correct, not a bug."]
     ]
   },
+  IFNA: {
+    desc: ["Remplace le #N/A d'une recherche par une valeur propre, et laisse voir toutes les autres erreurs.", "Replaces a lookup's #N/A with a clean value, and lets every other error show."],
+    args: [
+      {
+        name: ["valeur", "value"],
+        role: ["Formule à surveiller, le plus souvent une recherche.", "Formula to watch, most often a lookup."],
+        required: true
+      },
+      {
+        name: ["valeur_si_na", "value_if_na"],
+        role: ["Ce qui s'affiche à la place de #N/A.", "What shows instead of #N/A."],
+        required: true
+      }
+    ],
+    examples: [
+      {
+        title: ["Une recherche sans #N/A", "A lookup without #N/A"],
+        formula: ["=SI.NON.DISP(RECHERCHEV(D2;A2:B5;2;FAUX);\"Inconnu\")", "=IFNA(VLOOKUP(D2,A2:B5,2,FALSE),\"Unknown\")"],
+        explanation: ["P-109 n'est pas dans le catalogue : au lieu de #N/A, la cellule affiche « Inconnu ».", "P-109 isn't in the catalogue: instead of #N/A, the cell shows \"Unknown\"."]
+      },
+      {
+        title: ["Une cellule vide plutôt qu'un message", "An empty cell rather than a message"],
+        formula: ["=SI.NON.DISP(RECHERCHEV(A2;$D$2:$E$4;2;FAUX);\"\")", "=IFNA(VLOOKUP(A2,$D$2:$E$4,2,FALSE),\"\")"],
+        explanation: ["Deux guillemets collés donnent un texte vide : le code inconnu laisse simplement un blanc. Les $ figent le catalogue quand on recopie la formule vers le bas.", "Two quotes side by side give an empty text: the unknown code simply leaves a blank. The $ signs lock the catalogue when the formula is copied down."]
+      }
+    ],
+    advanced: {
+      title: ["Chercher dans un second tableau", "Looking in a second table"],
+      formula: ["=SI.NON.DISP(RECHERCHEV(D2;A2:B4;2;FAUX);RECHERCHEV(D2;A7:B8;2;FAUX))", "=IFNA(VLOOKUP(D2,A2:B4,2,FALSE),VLOOKUP(D2,A7:B8,2,FALSE))"],
+      explanation: ["Si le code n'est pas dans le catalogue actuel, SI.NON.DISP lance une deuxième recherche dans les anciens produits.", "If the code isn't in the current catalogue, IFNA runs a second lookup in the old products."]
+    },
+    tips: [
+      ["Préférez SI.NON.DISP à SIERREUR autour d'une recherche : un « introuvable » est normal, mais un #VALEUR! ou un #REF! signale un vrai problème qu'il vaut mieux voir.", "Prefer IFNA to IFERROR around a lookup: \"not found\" is normal, but a #VALUE! or #REF! points to a real problem you'd rather see."],
+      ["RECHERCHEX a déjà un argument si_non_trouvé : pas besoin de SI.NON.DISP avec elle.", "XLOOKUP already has an if_not_found argument: no need for IFNA with it."]
+    ],
+    pitfalls: [
+      ["SI.NON.DISP n'existe qu'à partir d'Excel 2013. Dans un fichier partagé avec une version plus ancienne, elle affiche #NOM?.", "IFNA only exists from Excel 2013 on. In a file shared with an older version, it shows #NAME?."]
+    ]
+  },
+  ISNUMBER: {
+    desc: ["Renvoie VRAI si la valeur est un nombre, FAUX sinon. Sert à vérifier avant de calculer.", "Returns TRUE if the value is a number, FALSE otherwise. Used to check before calculating."],
+    args: [
+      {
+        name: ["valeur", "value"],
+        role: ["Valeur, cellule ou formule à tester.", "Value, cell or formula to test."],
+        required: true
+      }
+    ],
+    examples: [
+      {
+        title: ["Repérer les montants saisis en texte", "Spotting amounts typed as text"],
+        formula: ["=ESTNUM(A2)", "=ISNUMBER(A2)"],
+        explanation: ["« 850 € » ou « 1500 FCFA » ressemblent à des nombres, mais Excel les lit comme du texte : impossible de les additionner. La formule est recopiée vers le bas.", "\"850 €\" or \"1500 FCFA\" look like numbers, but Excel reads them as text: they can't be added up. The formula is copied down."]
+      },
+      {
+        title: ["Le texte contient-il un mot ?", "Does the text contain a word?"],
+        formula: ["=ESTNUM(CHERCHE(\"urgent\";A2))", "=ISNUMBER(SEARCH(\"urgent\",A2))"],
+        explanation: ["CHERCHE renvoie la position du mot, ou #VALEUR! s'il est absent. ESTNUM transforme ça en VRAI ou FAUX. CHERCHE ignore les majuscules.", "SEARCH returns the word's position, or #VALUE! if it's missing. ISNUMBER turns that into TRUE or FALSE. SEARCH ignores case."]
+      }
+    ],
+    advanced: {
+      title: ["Calculer seulement si c'est un nombre", "Calculating only if it's a number"],
+      formula: ["=SI(ESTNUM(A2);A2*0,18;\"À corriger\")", "=IF(ISNUMBER(A2),A2*0.18,\"To fix\")"],
+      explanation: ["On vérifie avant de calculer la TVA, au lieu de cacher l'erreur après avec SIERREUR. Les montants à corriger sont signalés clairement.", "Check before working out the VAT, instead of hiding the error afterwards with IFERROR. The amounts to fix are clearly flagged."]
+    },
+    tips: [
+      ["La famille EST… teste chaque cas : ESTTEXTE, ESTVIDE, ESTERREUR, ESTNA.", "The IS… family tests each case: ISTEXT, ISBLANK, ISERROR, ISNA."],
+      ["Pour compter les vrais nombres d'une colonne, NB suffit : elle ne compte que les nombres.", "To count the real numbers in a column, COUNT is enough: it only counts numbers."]
+    ],
+    pitfalls: [
+      ["Un nombre stocké en texte (souvent aligné à gauche, avec un petit triangle vert) donne FAUX. CNUM le transforme en vrai nombre.", "A number stored as text (often left-aligned, with a small green triangle) gives FALSE. VALUE turns it into a real number."]
+    ]
+  },
   TRIM: {
     desc: ["Retire les espaces en trop : au début, à la fin, et les espaces en double entre les mots.", "Removes extra spaces: at the start, at the end, and double spaces between words."],
     args: [

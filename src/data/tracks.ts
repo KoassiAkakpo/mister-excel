@@ -386,6 +386,97 @@ export const TRACKS: Track[] = [
       ],
     },
   },
+  {
+    id: "erreurs",
+    icon: "🛟",
+    color: "#0F766E",
+    bg: "#E0F2EF",
+    title: ["Gérer les erreurs, pas à pas", "Handling errors, step by step"],
+    desc: [
+      "#N/A, #DIV/0!, #VALEUR! : les attraper, choisir lesquelles cacher, et surtout les éviter avant qu'elles arrivent. Trois bacs à sable, du plus large au plus précis.",
+      "#N/A, #DIV/0!, #VALUE!: catch them, choose which ones to hide, and above all prevent them before they happen. Three sandboxes, from the broadest to the most precise.",
+    ],
+    steps: [
+      {
+        fn: "IFERROR",
+        why: [
+          "Une erreur dans une cellule, c'est un tableau qui fait peur et des totaux qui ne se calculent plus. SIERREUR est le filet de sécurité le plus simple : si le calcul échoue, elle affiche ce que vous voulez à la place.",
+          "An error in a cell means a scary-looking table and totals that stop working. IFERROR is the simplest safety net: if the calculation fails, it shows whatever you want instead.",
+        ],
+        learn: [
+          ["Remplacer une erreur par 0 ou par un texte", "Replace an error with 0 or with text"],
+          ["Protéger une recherche qui peut échouer", "Protect a lookup that may fail"],
+          ["Attraper plusieurs erreurs avec un seul SIERREUR", "Catch several errors with a single IFERROR"],
+        ],
+      },
+      {
+        fn: "IFNA",
+        why: [
+          "SIERREUR a un défaut : elle cache tout, même les vraies erreurs, comme un prix saisi en texte. SI.NON.DISP ne remplace que le #N/A d'une recherche, la seule erreur « normale ». Les autres restent visibles, pour qu'on les corrige.",
+          "IFERROR has a flaw: it hides everything, even real errors, such as a price typed as text. IFNA only replaces a lookup's #N/A, the only \"normal\" error. The others stay visible, so they get fixed.",
+        ],
+        learn: [
+          ["Remplacer seulement le #N/A d'une recherche", "Replace only a lookup's #N/A"],
+          ["Laisser voir un #VALEUR! qui signale un vrai problème", "Let a #VALUE! that points to a real problem show"],
+          ["Afficher une cellule vide avec \"\"", "Show an empty cell with \"\""],
+        ],
+      },
+      {
+        fn: "ISNUMBER",
+        why: [
+          "Mieux que cacher une erreur : l'empêcher d'arriver. ESTNUM vérifie qu'une valeur est bien un nombre avant de calculer avec. Combinée à CHERCHE, elle répond aussi à une question de tous les jours : ce texte contient-il tel mot ?",
+          "Better than hiding an error: stopping it from happening. ISNUMBER checks that a value really is a number before you calculate with it. Combined with SEARCH, it also answers an everyday question: does this text contain a given word?",
+        ],
+        learn: [
+          ["Repérer un montant saisi en texte", "Spot an amount typed as text"],
+          ["Vérifier avant de calculer, avec SI", "Check before calculating, with IF"],
+          ["Savoir si un texte contient un mot", "Find out whether a text contains a word"],
+        ],
+      },
+    ],
+    compare: {
+      title: ["Le bilan : cacher, filtrer ou prévenir ?", "The takeaway: hide, filter or prevent?"],
+      cols: [["SIERREUR", "IFERROR"], ["SI.NON.DISP", "IFNA"], ["SI + ESTNUM", "IF + ISNUMBER"]],
+      rows: [
+        {
+          label: ["Quand elle agit", "When it acts"],
+          cells: [
+            ["info", ["Après l'erreur", "After the error"]],
+            ["info", ["Après l'erreur", "After the error"]],
+            ["yes", ["Avant le calcul", "Before the calculation"]],
+          ],
+        },
+        {
+          label: ["Erreurs remplacées", "Errors replaced"],
+          cells: [
+            ["mid", ["Toutes, sans distinction", "All of them, without distinction"]],
+            ["yes", ["Seulement #N/A", "Only #N/A"]],
+            ["info", ["Aucune : elle les évite", "None: it avoids them"]],
+          ],
+        },
+        {
+          label: ["Risque de cacher un vrai problème", "Risk of hiding a real problem"],
+          cells: [
+            ["no", ["Oui : un #VALEUR! devient 0", "Yes: a #VALUE! turns into 0"]],
+            ["yes", ["Faible", "Low"]],
+            ["yes", ["Aucun : le problème est signalé", "None: the problem is flagged"]],
+          ],
+        },
+        {
+          label: ["Idéale pour", "Best for"],
+          cells: [
+            ["info", ["Un calcul fragile, comme une division", "A fragile calculation, such as a division"]],
+            ["info", ["RECHERCHEV, EQUIV, INDEX", "VLOOKUP, MATCH, INDEX"]],
+            ["info", ["Vérifier des saisies, chercher un mot", "Checking entries, finding a word"]],
+          ],
+        },
+      ],
+      advice: [
+        "Prévenez quand vous le pouvez : vérifier avec SI et ESTNUM rend le tableau plus clair qu'un 0 qui cache un problème. Autour d'une recherche, préférez SI.NON.DISP, ou le 4e argument de RECHERCHEX. Gardez SIERREUR pour les calculs où toute erreur veut dire la même chose. Et avant de cacher une erreur, comprenez-la : le décodeur d'erreurs est là pour ça.",
+        "Prevent when you can: checking with IF and ISNUMBER makes the table clearer than a 0 hiding a problem. Around a lookup, prefer IFNA, or XLOOKUP's 4th argument. Keep IFERROR for calculations where any error means the same thing. And before hiding an error, understand it: the error decoder is there for that.",
+      ],
+    },
+  },
 ];
 
 export const TRACK_BY_ID: Record<string, Track> = Object.fromEntries(TRACKS.map((tr) => [tr.id, tr]));

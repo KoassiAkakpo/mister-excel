@@ -60,6 +60,8 @@ describe("résultats attendus", () => {
   it("GAUCHE", () => expect(sol("LEFT")).toEqual(["DKR", "0142", "DKR", 142]));
   it("STXT", () => expect(sol("MID")).toEqual(["DKR", "exemple.sn", "diop", "diop"]));
   it("SUBSTITUE", () => expect(sol("SUBSTITUTE")).toEqual(["771234567", "+221 76 555 12 34", 3, 1250]));
+  it("SI.NON.DISP", () => expect(sol("IFNA")).toEqual([12.5, 37.5, "Calculatrice", 12.5]));
+  it("ESTNUM", () => expect(sol("ISNUMBER")).toEqual(["Nombre", "À corriger", "Oui", "Vide"]));
 });
 
 describe("les contrôles attrapent les conditions fausses qui tombent juste", () => {
@@ -152,6 +154,22 @@ describe("les contrôles des fonctions de texte", () => {
     expect(value("PROPER", '=NOMPROPRE(B5)', "fr")).toBe("N'Diaye");
     expect(value("PROPER", '=NOMPROPRE(A3)', "fr")).toBe("Jean-Pierre");
   });
+});
+
+describe("les contrôles de SI.NON.DISP et ESTNUM", () => {
+  const passes = (en: string, i: number, f: string) => {
+    const ch = PLAYGROUNDS[en].challenges[i];
+    return [{}, ...(ch.probes ?? [])].every((o) => value(en, f, "fr", o) === value(en, ch.solution[0], "fr", o));
+  };
+  it("SIERREUR cache le #VALEUR! du prix « à définir »", () => {
+    expect(value("IFNA", "=SI.NON.DISP(RECHERCHEV(E2;A2:C7;3;FAUX)*F2;0)", "fr", { E2: "P-105" })).toBe("#VALUE");
+    expect(passes("IFNA", 1, "=SIERREUR(RECHERCHEV(E2;A2:C7;3;FAUX)*F2;0)")).toBe(false);
+  });
+  it("la quantité écrite en dur", () => expect(passes("IFNA", 1, "=SI.NON.DISP(RECHERCHEV(E2;A2:C7;3;FAUX)*3;0)")).toBe(false));
+  it("TROUVE au lieu de CHERCHE rate « URGENT »", () =>
+    expect(passes("ISNUMBER", 2, '=SI(ESTNUM(TROUVE("urgent";B2));"Oui";"Non")')).toBe(false));
+  it("SIERREUR accepté… mais sans ESTNUM le défi n'est pas validé", () =>
+    expect(passes("ISNUMBER", 1, '=SIERREUR(A3*0,18;"À corriger")')).toBe(true));
 });
 
 describe("liste des bacs à sable", () => {

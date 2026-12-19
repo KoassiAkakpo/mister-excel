@@ -1101,6 +1101,107 @@ export const GRIDS: Record<string, ExampleGrid[]> = {
       }
     }
   ],
+  IFNA: [
+    {
+      rows: [
+        [["Code", "Code"], ["Prix (€)", "Price (€)"], null, ["Code cherché", "Code to find"], ["Prix", "Price"]],
+        ["P-101", 1.5, null, "P-109"],
+        ["P-102", 0.8],
+        ["P-103", 3.2],
+        ["P-104", 12.5]
+      ],
+      at: "E2",
+      result: [
+        [["Inconnu", "Unknown"]]
+      ],
+      fmt: {
+        B: "eur2"
+      },
+      note: ["Au lieu de #N/A", "Instead of #N/A"],
+      noteAt: "E4"
+    },
+    {
+      rows: [
+        [["Code commandé", "Code ordered"], ["Produit", "Product"], null, ["Code", "Code"], ["Produit", "Product"]],
+        ["P-102", null, null, "P-101", ["Cahier", "Notebook"]],
+        ["P-109", "", null, "P-102", ["Stylo", "Pen"]],
+        ["P-101", ["Cahier", "Notebook"], null, "P-103", ["Classeur", "Binder"]]
+      ],
+      at: "B2",
+      result: [
+        [["Stylo", "Pen"]]
+      ],
+      note: ["Un blanc pour P-109", "A blank for P-109"],
+      noteAt: "B6"
+    },
+    {
+      rows: [
+        [["Catalogue 2026", "2026 catalogue"], ["Prix (€)", "Price (€)"], null, ["Code cherché", "Code to find"], ["Prix", "Price"]],
+        ["P-101", 1.5, null, "P-090"],
+        ["P-102", 0.8],
+        ["P-103", 3.2],
+        [],
+        [["Anciens produits", "Old products"], ["Prix (€)", "Price (€)"]],
+        ["P-090", 4.5],
+        ["P-095", 2.1]
+      ],
+      at: "E2",
+      result: [
+        [4.5]
+      ],
+      fmt: {
+        B: "eur2",
+        E: "eur2"
+      },
+      note: ["Trouvé au 2e essai", "Found on the 2nd try"],
+      noteAt: "E4"
+    }
+  ],
+  ISNUMBER: [
+    {
+      rows: [
+        [["Montant saisi", "Amount as typed"], ["Vrai nombre ?", "Real number?"]],
+        [1200],
+        ["850 €", false],
+        [950, true],
+        ["1500 FCFA", false]
+      ],
+      at: "B2",
+      result: [
+        [true]
+      ],
+      note: ["Du texte qui ressemble à un nombre", "Text that looks like a number"],
+      noteAt: "C3"
+    },
+    {
+      rows: [
+        [["Commentaire", "Comment"], ["Urgent ?", "Urgent?"]],
+        [["Livraison urgente", "Urgent delivery"]],
+        ["RAS", false],
+        [["URGENT : stock bas", "URGENT: low stock"], true]
+      ],
+      at: "B2",
+      result: [
+        [true]
+      ]
+    },
+    {
+      rows: [
+        [["Montant", "Amount"], ["TVA 18 %", "VAT 18%"]],
+        [1200],
+        ["850 €", ["À corriger", "To fix"]],
+        [950, 171]
+      ],
+      at: "B2",
+      result: [
+        [216]
+      ],
+      fmt: {
+        A: "eur",
+        B: "eur"
+      }
+    }
+  ],
   TRIM: [
     {
       rows: [
