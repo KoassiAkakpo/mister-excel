@@ -89,7 +89,7 @@ describe("erreurs pédagogiques", () => {
     ["=D2+1", /circulaire/],
     ["=SOMME(C2:D9)", /circulaire/],
     ["=A2:A9", /toute une plage/],
-    ["=INDEX(A2:A9;1)", /pas encore la calculer/],
+    ['=MOYENNE.SI.ENS(C2:C9;A2:A9;"Paris")', /pas encore la calculer/],
   ])("%s", (f, re) => expect(message(f)).toMatch(re));
   it("affiche les codes d'erreur Excel", () => {
     expect(calc("=C2/0")).toBe("#DIV/0!");
@@ -151,3 +151,35 @@ describe("RECHERCHEV et RECHERCHEX", () => {
     expect(message('=SOMME.SI.ENS(A2:A9;"Paris";C2:C9)')).toMatch(/la plage à additionner vient en premier/);
   });
 });
+
+describe("INDEX, EQUIV et ESTNUM", () => {
+  /* Feuille SOMME.SI : A Ville, B Produit, C Montant (lignes 2 à 9). */
+  it("EQUIV exacte, jokers, introuvable", () => {
+    expect(calc('=EQUIV("Lille";A2:A9;0)')).toBe("4");
+    expect(calc('=EQUIV("ly*";A2:A9;0)')).toBe("2");
+    expect(calc('=EQUIV("Nice";A2:A9;0)')).toBe("#N/A");
+    expect(message('=EQUIV("Nice";A2:A9;0)')).toMatch(/« Nice » est introuvable dans A2:A9/);
+    expect(calc('=EQUIV("Paris";A2:C9;0)')).toBe("#N/A");
+  });
+  it("INDEX : colonne, tableau, ligne entière, hors limites", () => {
+    expect(calc("=INDEX(C2:C9;3)")).toBe("1\u202f530");
+    expect(calc("=INDEX(A2:C9;3;2)")).toBe("Thé");
+    expect(calc("=INDEX(A1:C1;2)")).toBe("Produit");
+    expect(calc("=SOMME(INDEX(C2:C9;0))")).toBe("7\u202f430");
+    expect(calc("=INDEX(A2:C9;3)")).toBe("#VALEUR!");
+    expect(calc("=INDEX(A2:C9;9;1)")).toBe("#REF!");
+    expect(message("=INDEX(A2:C9;9;1)")).toMatch(/n'a que 8 ligne/);
+  });
+  it("INDEX + EQUIV", () => {
+    expect(calc('=INDEX(C2:C9;EQUIV("Lille";A2:A9;0))')).toBe("610");
+    expect(calc('=INDEX(A2:A9;EQUIV(MAX(C2:C9);C2:C9;0))')).toBe("Paris");
+    expect(calc('=INDEX(C2:C9,MATCH("Lille",A2:A9,0))', "en")).toBe("610");
+  });
+  it("ESTNUM, ESTNA, ESTERREUR attrapent l'erreur de leur argument", () => {
+    expect(calc('=ESTNUM(EQUIV("Nice";A2:A9;0))')).toBe("FAUX");
+    expect(calc('=ESTNA(EQUIV("Nice";A2:A9;0))')).toBe("VRAI");
+    expect(calc("=ESTERREUR(1/0)")).toBe("VRAI");
+    expect(calc("=ESTTEXTE(A2)")).toBe("VRAI");
+  });
+});
+

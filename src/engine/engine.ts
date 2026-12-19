@@ -495,7 +495,51 @@ function makeEngine(lang: Lang) {
     } },
   };
 
-  /* ---------- Recherche (RECHERCHEV, RECHERCHEX) ---------- */
+  Object.assign(FX, {
+    MATCH: { min: 2, max: 3, f: (a: Value[], label: string) => {
+      const key = scalar(a[0]), L = needRange(a[1], label, 2);
+      const type = a[2] === undefined ? 1 : Math.trunc(toNum(scalar(a[2])));
+      if (L.w !== 1 && L.h !== 1) throw new XlErr("NA", bi("La plage de recherche doit être une seule colonne ou une seule ligne.", "The lookup range must be a single column or a single row."));
+      const list = L.vals.flat();
+      let i: number;
+      if (type === 0) i = findExact(list, key, true);
+      else if (type > 0) i = findSorted(list, key);
+      else { i = -1; list.forEach((x, k) => { if (x !== null && typeof x === typeof key && cmpVals(x, key) >= 0) i = k; }); }
+      if (i < 0) throw notFound(key, L, type === 0);
+      return i + 1;
+    } },
+    INDEX: { min: 2, max: 3, f: (a: Value[], label: string) => {
+      const T = needRange(a[0], label, 1);
+      const n1 = Math.trunc(toNum(scalar(a[1])));
+      const noCol = a[2] === undefined || a[2] === null;
+      let r = n1, c = noCol ? 0 : Math.trunc(toNum(scalar(a[2])));
+      if (noCol && T.w === 1) c = 1;               // une colonne : INDEX(A2:A9;3)
+      else if (noCol && T.h === 1) { r = 1; c = n1; } // une ligne : INDEX(A1:E1;3)
+      // sinon, sans colonne sur un tableau : toute la ligne, comme dans Excel.
+      if (r < 0 || c < 0) throw new XlErr("VALUE", bi("Les numéros de ligne et de colonne ne peuvent pas être négatifs.", "Row and column numbers can't be negative."));
+      if (r > T.h || c > T.w) throw new XlErr("REF", bi(
+        `${areaName(T)} n'a que ${T.h} ligne(s) et ${T.w} colonne(s) : la position (${r}; ${c}) est en dehors.`,
+        `${areaName(T)} has only ${T.h} row(s) and ${T.w} column(s): position (${r}, ${c}) is outside it.`));
+      // 0 = toute la ligne ou toute la colonne, comme dans Excel (utile dans SOMME(INDEX(…))).
+      return mkRange(c === 0 ? T.c1 : T.c1 + c - 1, r === 0 ? T.r1 : T.r1 + r - 1, c === 0 ? T.c2 : T.c1 + c - 1, r === 0 ? T.r2 : T.r1 + r - 1);
+    } },
+  } satisfies Record<string, FnImpl>);
+  /* ESTNUM, ESTTEXTE, ESTVIDE, ESTERREUR, ESTNA : paresseuses, pour attraper l'erreur de leur argument. */
+  const isFn = (test: (v: Scalar | XlErr) => boolean): FnImpl => ({ min: 1, max: 1, lazy: true, f: (n, Ev) => {
+    let v: Scalar | XlErr;
+    try { const x = Ev(n[0]); v = isRange(x) ? x.vals[0][0] : x; }
+    catch (e) { if (e instanceof XlErr && e.code !== "SOON") v = e; else throw e; }
+    return test(v);
+  } });
+  Object.assign(FX, {
+    ISNUMBER: isFn((v) => typeof v === "number"),
+    ISTEXT: isFn((v) => typeof v === "string"),
+    ISBLANK: isFn((v) => v === null),
+    ISERROR: isFn((v) => v instanceof XlErr),
+    ISNA: isFn((v) => v instanceof XlErr && v.code === "NA"),
+  });
+
+  /* ---------- Recherche (RECHERCHEV, RECHERCHEX, EQUIV) ---------- */
   const areaName = (R: RangeVal) => (R.w === 1 && R.h === 1 ? cellKey(R.c1, R.r1) : `${cellKey(R.c1, R.r1)}:${cellKey(R.c2, R.r2)}`);
   /** Égalité de recherche : sans tenir compte des majuscules ; jokers * et ? si demandé. */
   function matchOne(x: Scalar, key: Scalar, wild: boolean): boolean {

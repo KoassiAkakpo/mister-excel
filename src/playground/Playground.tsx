@@ -165,8 +165,10 @@ export default function Playground({ e, def, ref }: { e: FnEntry; def: Playgroun
       }
       return say({ type: "warn", title: t("pg_wrongTitle"), body: t("pg_wrong", { v: withUnit(out.v) }) });
     }
-    if (ch.mustUse && !astUses(out.ast, ch.mustUse)) {
-      return say({ type: "warn", title: t("pg_noFnTitle", { n: fnName }), body: t("pg_noFn", { n: fnName }) });
+    const missing = [ch.mustUse ?? []].flat().find((m) => !astUses(out.ast, m));
+    if (missing) {
+      const n = nameIn(BY_EN[missing], lang);
+      return say({ type: "warn", title: t("pg_noFnTitle", { n }), body: t("pg_noFn", { n }) });
     }
     const fail = firstFailingProbe();
     if (fail) return say({ type: "warn", title: t("pg_fragileTitle"), body: t("pg_fragile", fail) });
@@ -208,7 +210,7 @@ export default function Playground({ e, def, ref }: { e: FnEntry; def: Playgroun
             const done = solved.includes(i);
             return (
               <button key={i} onClick={() => goChallenge(i)} aria-current={i === s.challenge ? "step" : undefined}
-                title={c.bonus ? t("pg_bonus") : t("pg_step", { i: i + 1, n: def.challenges.length })}
+                title={c.bonus ? t("pg_bonus") : t("pg_step", { i: i + 1, n: nonBonus })}
                 className={`flex size-7 items-center justify-center rounded-full text-xs font-extrabold transition ${
                   done ? "bg-brand-ok text-white" : "bg-white/12 text-[#BFD8CC] hover:bg-white/25"} ${
                   i === s.challenge ? "text-white shadow-[0_0_0_2px_var(--color-sun)]" : ""}`}>

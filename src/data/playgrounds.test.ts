@@ -48,6 +48,8 @@ describe("résultats attendus", () => {
   it("SI", () => expect(sol("IF")).toEqual(["Admis", 12, "Bien", "Admis", "RAS"]));
   it("SOMME.SI.ENS", () => expect(sol("SUMIFS")).toEqual([2230, 4450, 3760, 2510, 3150]));
   it("RECHERCHEV", () => expect(sol("VLOOKUP")).toEqual([12.9, 18, "Calculatrice", "Calculatrice"]));
+  it("EQUIV", () => expect(sol("MATCH")).toEqual([5, 6, 3, "Oui"]));
+  it("INDEX", () => expect(sol("INDEX")).toEqual([60, 85, 95, 95, "Eau"]));
   it("RECHERCHEX", () => expect(sol("XLOOKUP")).toEqual([108, "1002", "Finances", "Ibrahima Sow", 112]));
 });
 
@@ -84,3 +86,16 @@ describe("les contrôles des recherches", () => {
   it("une borne exclue au lieu d'incluse", () =>
     expect(passes("SUMIFS", 3, '=SOMME.SI.ENS(D2:D11;B2:B11;"Café";D2:D11;">500";D2:D11;"<1000")')).toBe(false));
 });
+
+describe("les contrôles d'EQUIV et INDEX", () => {
+  const passes = (en: string, i: number, f: string) => {
+    const ch = PLAYGROUNDS[en].challenges[i];
+    return [{}, ...(ch.probes ?? [])].every((o) => value(en, f, "fr", o) === value(en, ch.solution[0], "fr", o));
+  };
+  it("EQUIV sans le 0 final", () => expect(passes("MATCH", 0, "=EQUIV(D2;A2:A9)")).toBe(false));
+  it("double entrée avec le mois écrit en dur", () =>
+    expect(passes("INDEX", 3, '=INDEX(B2:D7;EQUIV(E2;A2:A7;0);2)')).toBe(false));
+  it("SIERREUR accepté pour « Oui / Non »", () =>
+    expect(passes("MATCH", 3, '=SIERREUR(SI(EQUIV(D2;A2:A9;0);"Oui");"Non")')).toBe(true));
+});
+

@@ -55,8 +55,8 @@ export interface Challenge {
   task: Bi;
   hint: Bi;
   solution: Bi;
-  /** Nom anglais de la fonction que la réponse doit utiliser. */
-  mustUse?: string;
+  /** Nom anglais de la ou des fonctions que la réponse doit utiliser (toutes). */
+  mustUse?: string | string[];
   bonus?: boolean;
   /** Autres valeurs de cellules (par exemple { B2: 10 }) avec lesquelles la formule doit aussi donner le bon résultat.
       Évite qu'une condition fausse passe par hasard, et fournit un contre-exemple à l'apprenant. */

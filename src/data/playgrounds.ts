@@ -310,5 +310,100 @@ export const PLAYGROUNDS: Record<string, PlaygroundDef> = {
         bonus: true
       }
     ]
+  },
+  MATCH: {
+    result: "E2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Participant", "Participant"], ["Score", "Score"], null, ["Nom cherché", "Name to find"]],
+      ["Awa", 78, null, "Kofi"],
+      ["Moussa", 64],
+      ["Komi", 91],
+      ["Fatou", 85],
+      ["Kofi", 72],
+      ["Mariama", 95],
+      ["Yao", 58],
+      ["Aïcha", 81]
+    ],
+    challenges: [
+      {
+        task: ["À quelle position se trouve, dans la liste, la personne dont le nom est en D2 ?", "At what position in the list is the person whose name is in D2?"],
+        hint: ["EQUIV(D2; A2:A9; 0) renvoie un numéro : 1 pour la première ligne de la plage, 2 pour la deuxième… Le 0 final demande une correspondance exacte. Sans lui, EQUIV suppose une liste triée et peut renvoyer une mauvaise position.", "MATCH(D2, A2:A9, 0) returns a number: 1 for the range's first row, 2 for the second… The final 0 asks for an exact match. Without it, MATCH assumes a sorted list and can return a wrong position."],
+        solution: ["=EQUIV(D2;A2:A9;0)", "=MATCH(D2,A2:A9,0)"],
+        mustUse: "MATCH",
+        probes: [{ D2: "Yao" }, { D2: "Jean" }]
+      },
+      {
+        task: ["À quelle position se trouve le meilleur score ?", "At what position is the best score?"],
+        hint: ["La valeur cherchée peut être un calcul : MAX(B2:B9) donne le meilleur score, et EQUIV dit où il se trouve.", "The value to find can be a calculation: MAX(B2:B9) gives the best score, and MATCH tells where it is."],
+        solution: ["=EQUIV(MAX(B2:B9);B2:B9;0)", "=MATCH(MAX(B2:B9),B2:B9,0)"],
+        mustUse: "MATCH",
+        probes: [{ B4: 99 }]
+      },
+      {
+        task: ["À quelle position se trouve le premier prénom qui commence par « K » ?", "At what position is the first name starting with \"K\"?"],
+        hint: ["En correspondance exacte (0), EQUIV accepte les jokers : \"K*\" veut dire « commence par K ».", "With an exact match (0), MATCH accepts wildcards: \"K*\" means \"starts with K\"."],
+        solution: ["=EQUIV(\"K*\";A2:A9;0)", "=MATCH(\"K*\",A2:A9,0)"],
+        mustUse: "MATCH",
+        probes: [{ A4: "Ibrahima" }]
+      },
+      {
+        task: ["Le nom en D2 est-il dans la liste ? Affichez « Oui » ou « Non ».", "Is the name in D2 in the list? Show \"Yes\" or \"No\"."],
+        hint: ["Si le nom est trouvé, EQUIV renvoie un nombre ; sinon, l'erreur #N/A. ESTNUM(…) transforme ça en VRAI ou FAUX, et SI affiche le texte.", "If the name is found, MATCH returns a number; otherwise, the #N/A error. ISNUMBER(…) turns that into TRUE or FALSE, and IF shows the text."],
+        solution: ["=SI(ESTNUM(EQUIV(D2;A2:A9;0));\"Oui\";\"Non\")", "=IF(ISNUMBER(MATCH(D2,A2:A9,0)),\"Yes\",\"No\")"],
+        mustUse: "MATCH",
+        bonus: true,
+        probes: [{ D2: "Jean" }, { D2: "Awa" }]
+      }
+    ]
+  },
+  INDEX: {
+    result: "G2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Produit", "Product"], ["Janv.", "Jan"], ["Févr.", "Feb"], ["Mars", "Mar"], ["Produit ?", "Product?"], ["Mois ?", "Month?"]],
+      [["Café", "Coffee"], 120, 135, 150, ["Thé", "Tea"], ["Févr.", "Feb"]],
+      [["Thé", "Tea"], 80, 95, 70],
+      [["Chocolat", "Chocolate"], 60, 55, 90],
+      [["Jus", "Juice"], 40, 70, 85],
+      [["Eau", "Water"], 200, 180, 210],
+      [["Biscuits", "Biscuits"], 75, 60, 65]
+    ],
+    challenges: [
+      {
+        task: ["Affichez la 3e valeur de la colonne de janvier (B2:B7).", "Show the 3rd value in the January column (B2:B7)."],
+        hint: ["INDEX(plage; n) renvoie la n-ième cellule de la plage : INDEX(B2:B7; 3). On compte depuis le haut de la plage, pas depuis la ligne 1 de la feuille.", "INDEX(range, n) returns the range's n-th cell: INDEX(B2:B7, 3). Count from the top of the range, not from the sheet's row 1."],
+        solution: ["=INDEX(B2:B7;3)", "=INDEX(B2:B7,3)"],
+        mustUse: "INDEX"
+      },
+      {
+        task: ["Affichez les ventes de mars du 4e produit de la liste.", "Show March sales for the 4th product in the list."],
+        hint: ["Sur un tableau, INDEX prend une ligne puis une colonne : INDEX(B2:D7; 4; 3). Mars est la 3e colonne du tableau B2:D7.", "On a table, INDEX takes a row then a column: INDEX(B2:D7, 4, 3). March is the 3rd column of the table B2:D7."],
+        solution: ["=INDEX(B2:D7;4;3)", "=INDEX(B2:D7,4,3)"],
+        mustUse: "INDEX"
+      },
+      {
+        task: ["Affichez les ventes de février du produit dont le nom est en E2.", "Show February sales for the product whose name is in E2."],
+        hint: ["EQUIV(E2; A2:A7; 0) donne la position du produit. Il suffit de la donner à INDEX comme numéro de ligne : INDEX(C2:C7; EQUIV(…)).", "MATCH(E2, A2:A7, 0) gives the product's position. Just pass it to INDEX as the row number: INDEX(C2:C7, MATCH(…))."],
+        solution: ["=INDEX(C2:C7;EQUIV(E2;A2:A7;0))", "=INDEX(C2:C7,MATCH(E2,A2:A7,0))"],
+        mustUse: ["INDEX", "MATCH"],
+        probes: [{ E2: ["Eau", "Water"] }, { E2: ["Pain", "Bread"] }]
+      },
+      {
+        task: ["Affichez les ventes du produit en E2, pour le mois en F2.", "Show sales of the product in E2, for the month in F2."],
+        hint: ["Deux EQUIV : un pour la ligne (le produit, dans A2:A7), un pour la colonne (le mois, dans les titres B1:D1). INDEX(B2:D7; EQUIV(…); EQUIV(…)).", "Two MATCHes: one for the row (the product, in A2:A7), one for the column (the month, in the headers B1:D1). INDEX(B2:D7, MATCH(…), MATCH(…))."],
+        solution: ["=INDEX(B2:D7;EQUIV(E2;A2:A7;0);EQUIV(F2;B1:D1;0))", "=INDEX(B2:D7,MATCH(E2,A2:A7,0),MATCH(F2,B1:D1,0))"],
+        mustUse: ["INDEX", "MATCH"],
+        probes: [{ F2: ["Mars", "Mar"] }, { E2: ["Eau", "Water"], F2: ["Janv.", "Jan"] }]
+      },
+      {
+        task: ["Quel produit a le plus vendu en mars ?", "Which product sold the most in March?"],
+        hint: ["EQUIV(MAX(D2:D7); D2:D7; 0) trouve la ligne du maximum, et INDEX(A2:A7; …) renvoie le nom qui est sur cette ligne, même s'il est à gauche.", "MATCH(MAX(D2:D7), D2:D7, 0) finds the row of the maximum, and INDEX(A2:A7, …) returns the name on that row, even though it sits to the left."],
+        solution: ["=INDEX(A2:A7;EQUIV(MAX(D2:D7);D2:D7;0))", "=INDEX(A2:A7,MATCH(MAX(D2:D7),D2:D7,0))"],
+        mustUse: ["INDEX", "MATCH"],
+        bonus: true,
+        probes: [{ D3: 300 }]
+      }
+    ]
   }
 };
