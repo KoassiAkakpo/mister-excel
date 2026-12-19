@@ -15,15 +15,14 @@ export interface Example {
   title: Bi;
   formula: Bi;
   explanation: Bi;
-  /** Mini-feuille illustrée : les données, la formule placée dans une cellule et son résultat. */
-  grid?: ExampleGrid;
 }
 
 /** Format d'affichage d'une cellule de la mini-feuille. Les dates s'écrivent "2026-12-18"
     (ou "2026-12-18T14:35"), les durées en jours comme dans Excel (0,25 = 6 h). */
 export type CellFmt = "eur" | "eur2" | "dec1" | "dec2" | "pct" | "pct1" | "date" | "datetime" | "duration";
 
-/** Une capture d'Excel reconstruite : la formule de l'exemple doit pointer vers ces cellules. */
+/** Une capture d'Excel reconstruite : la formule de l'exemple doit pointer vers ces cellules.
+    Rangées dans grids.ts (pas dans curated.ts) pour que l'accueil ne les charge pas. */
 export interface ExampleGrid {
   /** Cellules à partir de A1, ligne par ligne. La ligne 1 sert d'en-têtes. */
   rows: CellInit[][];

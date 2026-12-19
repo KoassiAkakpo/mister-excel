@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createEngine, type Scalar, type SheetCtx } from "../engine/engine";
 import { parseArea, parseRef } from "../engine/refs";
 import { CURATED } from "./curated";
+import { GRIDS } from "./grids";
 import type { CellInit, Example, ExampleGrid, Lang } from "./types";
 
 /* Les mini-feuilles des exemples : chaque formule doit pointer vers ses données
@@ -18,16 +19,24 @@ function sheetOf(g: ExampleGrid, lang: Lang): SheetCtx {
   };
 }
 
-const illustrated: [string, string, Example][] = Object.entries(CURATED).flatMap(([en, s]) =>
-  [...s.examples, ...(s.advanced ? [s.advanced] : [])]
-    .map((x, i) => [en, `${en} exemple ${i + 1}`, x] as [string, string, Example])
-    .filter(([, , x]) => x.grid));
+const examplesOf = (en: string): Example[] => {
+  const s = CURATED[en];
+  return s ? [...s.examples, ...(s.advanced ? [s.advanced] : [])] : [];
+};
+
+const illustrated: [string, Example, ExampleGrid][] = Object.entries(GRIDS).flatMap(([en, gs]) =>
+  examplesOf(en).map((x, i) => [`${en} exemple ${i + 1}`, x, gs[i]] as [string, Example, ExampleGrid]));
 
 describe("mini-feuilles des exemples", () => {
   it("il y en a", () => expect(illustrated.length).toBeGreaterThan(0));
 
-  for (const [, name, x] of illustrated) {
-    const g = x.grid!;
+  // GRIDS suit l'ordre des exemples de CURATED : une grille en trop ou en moins décalerait tout.
+  it("chaque exemple rédigé a exactement une grille", () => {
+    for (const en of new Set([...Object.keys(CURATED), ...Object.keys(GRIDS)]))
+      expect(GRIDS[en]?.length ?? 0, en).toBe(examplesOf(en).length);
+  });
+
+  for (const [name, x, g] of illustrated) {
     it(`${name} : le résultat a sa place`, () => {
       const at = parseRef(g.at)!;
       expect(at).not.toBeNull();

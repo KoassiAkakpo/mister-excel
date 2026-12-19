@@ -1,9 +1,10 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { CATS } from "../data/categories";
+import { GRIDS } from "../data/grids";
 import { PLAYGROUNDS } from "../data/playgrounds";
 import { trackStep } from "../data/tracks";
-import type { Example, FnEntry, Lang } from "../data/types";
+import type { Example, ExampleGrid, FnEntry, Lang } from "../data/types";
 import ExampleSheet from "../components/ExampleSheet";
 import FavButton from "../components/FavButton";
 import { TrackBanner, TrackNext } from "../components/TrackParts";
@@ -137,8 +138,8 @@ function FunctionDetail({ e }: { e: FnEntry }) {
 
       <Section title={t("examples")}>
         <div className="flex flex-col gap-3.5">
-          {sheet.examples.map((x, i) => <ExampleBox key={i} x={x} />)}
-          {sheet.advanced && <ExampleBox x={sheet.advanced} advanced />}
+          {sheet.examples.map((x, i) => <ExampleBox key={i} x={x} grid={GRIDS[e.en]?.[i]} />)}
+          {sheet.advanced && <ExampleBox x={sheet.advanced} grid={GRIDS[e.en]?.[sheet.examples.length]} advanced />}
         </div>
       </Section>
 
@@ -168,16 +169,16 @@ function SiblingLink({ e, children }: { e: FnEntry; children: ReactNode }) {
   );
 }
 
-function ExampleBox({ x, advanced = false }: { x: Example; advanced?: boolean }) {
+function ExampleBox({ x, grid, advanced = false }: { x: Example; grid?: ExampleGrid; advanced?: boolean }) {
   const { t, pick } = useT();
   return (
     <div className={`rounded-xl border px-5 py-[18px] ${advanced ? "border-[#CBE3CE] bg-[#EFF7EE]" : "border-line bg-[#FBFCF8]"}`}>
       {advanced && <span className="mb-3 inline-block rounded-full bg-sun px-[9px] py-[3px] text-[10px] font-extrabold tracking-[.1em] text-sun-ink">{t("advanced")}</span>}
       <div className="mb-[9px] text-sm font-extrabold">{pick(x.title)}</div>
-      {x.grid ? (
+      {grid ? (
         <>
           <p className="mb-3 text-sm leading-relaxed text-muted">{pick(x.explanation)}</p>
-          <ExampleSheet grid={x.grid} formula={pick(x.formula)} />
+          <ExampleSheet grid={grid} formula={pick(x.formula)} />
         </>
       ) : (
         <>
