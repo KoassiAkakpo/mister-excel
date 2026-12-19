@@ -173,6 +173,12 @@ export default function Playground({ e, def, ref, practicedLink }: {
       if (expected.kind === "value" && typeof out.v === "string" && loose(out.v) === loose(expected.v)) {
         return say({ type: "warn", title: t("pg_closeTitle"), body: t("pg_close", { want: withUnit(expected.v), got: withUnit(out.v) }) });
       }
+      // Le piège classique des critères : ">=F2" compare au texte « F2 », pas à la cellule.
+      const qr = /"(<=|>=|<>|<|>|=)(\$?[A-Za-z]{1,3}\$?\d+)"/.exec(s.formula);
+      if (qr) {
+        const ref = qr[2].toUpperCase();
+        return say({ type: "warn", title: t("pg_quotedRefTitle", { q: qr[1] + ref }), body: t("pg_quotedRef", { op: qr[1], ref }) });
+      }
       return say({ type: "warn", title: t("pg_wrongTitle"), body: t("pg_wrong", { v: withUnit(out.v) }) });
     }
     const missing = [ch.mustUse ?? []].flat().find((m) => !astUses(out.ast, m));

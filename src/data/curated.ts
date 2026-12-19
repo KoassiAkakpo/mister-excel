@@ -165,6 +165,49 @@ export const CURATED: Record<string, FnSheet> = {
       ["Attention aux espaces cachés dans les critères texte (« Paris » ≠ « Paris »).", "Watch out for hidden spaces in text criteria (\"Paris\" ≠ \"Paris \")."]
     ]
   },
+  AVERAGEIF: {
+    desc: ["Fait la moyenne des seules valeurs qui répondent à un critère.", "Averages only the values that meet a criterion."],
+    args: [
+      {
+        name: ["plage", "range"],
+        role: ["Plage testée par le critère.", "Range tested by the criterion."],
+        required: true
+      },
+      {
+        name: ["critère", "criteria"],
+        role: ["Condition (ex. \"Dakar\", \">=10\", \"<>0\").", "Condition (e.g. \"Dakar\", \">=10\", \"<>0\")."],
+        required: true
+      },
+      {
+        name: ["plage_moyenne", "average_range"],
+        role: ["Plage dont on fait la moyenne (sinon = plage).", "Range to average (defaults to range)."]
+      }
+    ],
+    examples: [
+      {
+        title: ["La moyenne d'une ville", "One city's average"],
+        formula: ["=MOYENNE.SI(A2:A7;\"Dakar\";B2:B7)", "=AVERAGEIF(A2:A7,\"Dakar\",B2:B7)"],
+        explanation: ["Fait la moyenne de la colonne B, mais seulement sur les lignes où la colonne A vaut « Dakar ». Même ordre que SOMME.SI.", "Averages column B, but only on the rows where column A is \"Dakar\". Same order as SUMIF."]
+      },
+      {
+        title: ["Tester les valeurs elles-mêmes", "Testing the values themselves"],
+        formula: ["=MOYENNE.SI(B2:B7;\">=10\")", "=AVERAGEIF(B2:B7,\">=10\")"],
+        explanation: ["Quand le critère porte sur les nombres qu'on moyenne, deux arguments suffisent : ici, la moyenne des seules notes d'au moins 10.", "When the criterion is about the numbers being averaged, two arguments are enough: here, the average of the scores of at least 10 only."]
+      }
+    ],
+    advanced: {
+      title: ["Ne pas compter les zéros", "Leaving out the zeros"],
+      formula: ["=MOYENNE.SI(B2:B7;\"<>0\")", "=AVERAGEIF(B2:B7,\"<>0\")"],
+      explanation: ["Un absent noté 0 fait chuter la moyenne : MOYENNE donnerait 10 ici. Le critère \"<>0\" écarte les zéros, alors qu'une cellule vide est déjà ignorée.", "An absent person scored 0 drags the average down: AVERAGE would give 10 here. The \"<>0\" criterion leaves the zeros out, while an empty cell is already ignored."]
+    },
+    tips: [
+      ["Pour plusieurs critères, passez à MOYENNE.SI.ENS (la plage à moyenner vient alors en premier).", "For several criteria, switch to AVERAGEIFS (the range to average then comes first)."],
+      ["Le critère peut venir d'une cellule : \">=\"&E2 compare à la valeur de E2.", "The criterion can come from a cell: \">=\"&E2 compares with E2's value."]
+    ],
+    pitfalls: [
+      ["Si aucune ligne ne répond au critère, MOYENNE.SI renvoie #DIV/0!. Entourez-la de SIERREUR si ce cas peut arriver.", "If no row meets the criterion, AVERAGEIF returns #DIV/0!. Wrap it in IFERROR if that can happen."]
+    ]
+  },
   COUNTIF: {
     desc: ["Compte les cellules qui répondent à un critère précis.", "Counts the cells that match a given criterion."],
     args: [

@@ -184,6 +184,66 @@ export const GRIDS: Record<string, ExampleGrid[]> = {
       noteAt: "D4"
     }
   ],
+  AVERAGEIF: [
+    {
+      rows: [
+        [["Ville", "City"], ["Ventes", "Sales"], null, ["Moyenne Dakar", "Dakar average"]],
+        ["Dakar", 1200],
+        ["Thiès", 800],
+        ["Dakar", 950],
+        ["Saint-Louis", 600],
+        ["Dakar", 400],
+        ["Thiès", 1000]
+      ],
+      at: "D2",
+      result: [
+        [850]
+      ],
+      fmt: {
+        B: "eur",
+        D: "eur"
+      },
+      note: ["3 ventes à Dakar", "3 sales in Dakar"],
+      noteAt: "D4"
+    },
+    {
+      rows: [
+        [["Participant", "Participant"], ["Note /20", "Score /20"], null, ["Moyenne des admis", "Pass average"]],
+        ["Aminata", 14],
+        ["Ibrahima", 9],
+        ["Fatou", 16],
+        ["Cheikh", 12],
+        ["Mariama", 7],
+        ["Ousmane", 15]
+      ],
+      at: "D2",
+      result: [
+        [14.25]
+      ],
+      fmt: {
+        D: "dec2"
+      },
+      note: ["Le 9 et le 7 sont ignorés", "The 9 and the 7 are left out"],
+      noteAt: "D4"
+    },
+    {
+      rows: [
+        [["Participant", "Participant"], ["Note /20", "Score /20"], null, ["Moyenne sans les 0", "Average without 0s"]],
+        ["Aminata", 14],
+        ["Ibrahima", 9],
+        [["Cheikh (absent)", "Cheikh (absent)"], 0],
+        ["Fatou", 12],
+        ["Mariama", 15],
+        ["Ousmane", 10]
+      ],
+      at: "D2",
+      result: [
+        [12]
+      ],
+      note: ["MOYENNE donnerait 10", "AVERAGE would give 10"],
+      noteAt: "D4"
+    }
+  ],
   COUNTIF: [
     {
       rows: [

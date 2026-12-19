@@ -52,6 +52,9 @@ describe("résultats attendus", () => {
   it("EQUIV", () => expect(sol("MATCH")).toEqual([5, 6, 3, "Oui"]));
   it("INDEX", () => expect(sol("INDEX")).toEqual([60, 85, 95, 95, "Eau"]));
   it("RECHERCHEX", () => expect(sol("XLOOKUP")).toEqual([108, "1002", "Finances", "Ibrahima Sow", 112]));
+  it("NB.SI.ENS", () => expect(sol("COUNTIFS")).toEqual([3, 5, 4, 6, 3]));
+  it("MOYENNE.SI", () => expect(sol("AVERAGEIF")).toEqual([12, 13.6, 12, "Aucune note"]));
+  it("SIERREUR", () => expect(sol("IFERROR")).toEqual([0, "À fixer", 1500, 1.25]));
 });
 
 describe("les contrôles attrapent les conditions fausses qui tombent juste", () => {
@@ -100,6 +103,31 @@ describe("les contrôles d'EQUIV et INDEX", () => {
     expect(passes("MATCH", 3, '=SIERREUR(SI(EQUIV(D2;A2:A9;0);"Oui");"Non")')).toBe(true));
 });
 
+describe("les contrôles de NB.SI.ENS, MOYENNE.SI et SIERREUR", () => {
+  const passes = (en: string, i: number, f: string) => {
+    const ch = PLAYGROUNDS[en].challenges[i];
+    return [{}, ...(ch.probes ?? [])].every((o) => value(en, f, "fr", o) === value(en, ch.solution[0], "fr", o));
+  };
+  it("NB.SI sur la ville seule ne suffit pas", () =>
+    expect(passes("COUNTIFS", 0, '=NB.SI(A2:A11;"Dakar")')).toBe(false));
+  it("« <=30 » au lieu de « <30 »", () =>
+    expect(passes("COUNTIFS", 2, '=NB.SI.ENS(B2:B11;"Excel";C2:C11;"<=30")')).toBe(false));
+  it("« >=F2 » sans & cherche le texte F2", () => {
+    expect(value("COUNTIFS", '=NB.SI.ENS(C2:C11;">=F2")', "fr")).toBe(0);
+    expect(passes("COUNTIFS", 3, '=NB.SI.ENS(C2:C11;">=F2")')).toBe(false);
+    expect(passes("COUNTIFS", 3, '=NB.SI.ENS(C2:C11;">=30")')).toBe(false);
+  });
+  it("« >10 » au lieu de « au moins 10 »", () =>
+    expect(passes("AVERAGEIF", 1, '=MOYENNE.SI(C2:C9;">10")')).toBe(false));
+  it("« >0 » accepté pour écarter les zéros", () =>
+    expect(passes("AVERAGEIF", 2, '=MOYENNE.SI(C2:C9;">0")')).toBe(true));
+  it("SIERREUR autour d'un 0 écrit en dur", () =>
+    expect(passes("IFERROR", 0, "=SIERREUR(0;0)")).toBe(false));
+  it("le nom écrit en dur au lieu de E2", () =>
+    expect(passes("IFERROR", 2, '=SIERREUR(RECHERCHEV("Fatou";A2:C7;2;FAUX);"Inconnu")')).toBe(false));
+  it("SI.NON.DISP n'attrape pas le #DIV/0! de l'objectif manquant", () =>
+    expect(passes("IFERROR", 3, "=SI.NON.DISP(RECHERCHEV(E2;A2:C7;2;FAUX)/RECHERCHEV(E2;A2:C7;3;FAUX);0)")).toBe(false));
+});
 
 describe("liste des bacs à sable", () => {
   it("PLAYGROUND_IDS suit PLAYGROUNDS (badge « Interactif » des cartes)", () => {

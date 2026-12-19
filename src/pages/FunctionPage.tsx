@@ -122,13 +122,14 @@ function FunctionDetail({ e }: { e: FnEntry }) {
             <tbody>
               {sheet.args.map((a, i) => (
                 <tr key={i} className="border-b border-[#EEF1E9] last:border-0">
-                  <td className="px-3 py-[11px] align-top font-mono font-bold whitespace-nowrap text-brand">
-                    {pick(a.name)}
-                    <span className={`ml-2 rounded-full px-2 py-0.5 align-middle font-sans text-[10.5px] font-extrabold ${a.required ? "bg-mint text-brand" : "bg-[#F0EDE9] text-[#78716C]"}`}>
+                  <td className="px-3 py-[11px] align-top font-mono font-bold text-brand">
+                    {/* Le nom ne se coupe pas, mais la pastille passe dessous sur un écran étroit. */}
+                    <span className="mr-2 whitespace-nowrap">{pick(a.name)}</span>
+                    <span className={`inline-block rounded-full px-2 py-0.5 align-middle font-sans whitespace-nowrap text-[10.5px] font-extrabold ${a.required ? "bg-mint text-brand" : "bg-[#F0EDE9] text-[#78716C]"}`}>
                       {a.required ? t("req") : t("opt")}
                     </span>
                   </td>
-                  <td className="px-3 py-[11px] align-top leading-normal">{pick(a.role)}</td>
+                  <td className="px-3 py-[11px] align-top leading-normal break-words">{pick(a.role)}</td>
                 </tr>
               ))}
             </tbody>

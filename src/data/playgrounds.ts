@@ -405,5 +405,147 @@ export const PLAYGROUNDS: Record<string, PlaygroundDef> = {
         probes: [{ D3: 300 }]
       }
     ]
+  },
+  COUNTIFS: {
+    result: "G2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Ville", "City"], ["Atelier", "Workshop"], ["Âge", "Age"], ["Certificat", "Certificate"], null, ["Âge minimum", "Minimum age"]],
+      ["Dakar", "Excel", 24, ["Oui", "Yes"], null, 30],
+      ["Thiès", "Word", 31, ["Non", "No"]],
+      ["Dakar", "Word", 45, ["Oui", "Yes"]],
+      ["Ziguinchor", "Excel", 19, ["Oui", "Yes"]],
+      ["Dakar", "Excel", 38, ["Non", "No"]],
+      ["Thiès", "Excel", 27, ["Oui", "Yes"]],
+      ["Ziguinchor", "Word", 52, ["Non", "No"]],
+      ["Dakar", "Excel", 30, ["Oui", "Yes"]],
+      ["Thiès", "Excel", 41, ["Non", "No"]],
+      ["Ziguinchor", "Excel", 23, ["Oui", "Yes"]]
+    ],
+    challenges: [
+      {
+        task: ["Combien de participants de Dakar ont suivi l'atelier Excel ?", "How many participants from Dakar took the Excel workshop?"],
+        hint: ["NB.SI.ENS prend des paires plage + critère, autant qu'il faut : A2:A11;\"Dakar\" pour la ville, puis B2:B11;\"Excel\" pour l'atelier. Une ligne n'est comptée que si toutes les conditions sont vraies.", "COUNTIFS takes range + criterion pairs, as many as you need: A2:A11,\"Dakar\" for the city, then B2:B11,\"Excel\" for the workshop. A row only counts if every condition is true."],
+        solution: ["=NB.SI.ENS(A2:A11;\"Dakar\";B2:B11;\"Excel\")", "=COUNTIFS(A2:A11,\"Dakar\",B2:B11,\"Excel\")"],
+        mustUse: "COUNTIFS",
+        probes: [{ B4: "Excel" }]
+      },
+      {
+        task: ["Combien de participants de l'atelier Excel ont obtenu leur certificat ?", "How many Excel workshop participants earned their certificate?"],
+        hint: ["Deux conditions : l'atelier (B2:B11) vaut \"Excel\", et le certificat (D2:D11) vaut \"Oui\".", "Two conditions: the workshop (B2:B11) is \"Excel\", and the certificate (D2:D11) is \"Yes\"."],
+        solution: ["=NB.SI.ENS(B2:B11;\"Excel\";D2:D11;\"Oui\")", "=COUNTIFS(B2:B11,\"Excel\",D2:D11,\"Yes\")"],
+        mustUse: "COUNTIFS"
+      },
+      {
+        task: ["Combien de participants de l'atelier Excel ont moins de 30 ans ?", "How many Excel workshop participants are under 30?"],
+        hint: ["Pour l'âge, le critère est une comparaison entre guillemets : \"<30\". Attention, \"<=30\" compterait aussi la personne qui a tout juste 30 ans.", "For the age, the criterion is a comparison in quotes: \"<30\". Careful, \"<=30\" would also count the person who is exactly 30."],
+        solution: ["=NB.SI.ENS(B2:B11;\"Excel\";C2:C11;\"<30\")", "=COUNTIFS(B2:B11,\"Excel\",C2:C11,\"<30\")"],
+        mustUse: "COUNTIFS"
+      },
+      {
+        task: ["Combien de participants ont au moins l'âge indiqué en F2 ?", "How many participants are at least the age shown in F2?"],
+        hint: ["Le piège classique : \">=F2\" cherche le texte « F2 », pas la valeur de la cellule. Il faut coller l'opérateur à la cellule avec & : \">=\"&F2.", "The classic trap: \">=F2\" looks for the text \"F2\", not the cell's value. Glue the operator to the cell with &: \">=\"&F2."],
+        solution: ["=NB.SI.ENS(C2:C11;\">=\"&F2)", "=COUNTIFS(C2:C11,\">=\"&F2)"],
+        mustUse: "COUNTIFS",
+        probes: [{ F2: 40 }, { F2: 20 }]
+      },
+      {
+        task: ["Combien de participants certifiés viennent d'une autre ville que Dakar ?", "How many certified participants come from a city other than Dakar?"],
+        hint: ["« Différent de » s'écrit <> collé devant le texte : \"<>Dakar\". Ajoutez la condition sur le certificat.", "\"Not equal to\" is written <> right before the text: \"<>Dakar\". Add the certificate condition."],
+        solution: ["=NB.SI.ENS(A2:A11;\"<>Dakar\";D2:D11;\"Oui\")", "=COUNTIFS(A2:A11,\"<>Dakar\",D2:D11,\"Yes\")"],
+        mustUse: "COUNTIFS",
+        bonus: true,
+        probes: [{ A2: "Thiès" }]
+      }
+    ]
+  },
+  AVERAGEIF: {
+    result: "E2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Participant", "Participant"], ["Session", "Session"], ["Note /20", "Score /20"]],
+      ["Aminata", ["Matin", "Morning"], 14],
+      ["Ibrahima", ["Après-midi", "Afternoon"], 9],
+      ["Fatou", ["Matin", "Morning"], 16],
+      ["Cheikh", ["Après-midi", "Afternoon"], 0],
+      ["Mariama", ["Matin", "Morning"], 11],
+      ["Ousmane", ["Après-midi", "Afternoon"], 12],
+      ["Khady", ["Matin", "Morning"], 7],
+      ["Babacar", ["Après-midi", "Afternoon"], 15]
+    ],
+    challenges: [
+      {
+        task: ["Quelle est la note moyenne de la session du matin ?", "What is the average score of the morning session?"],
+        hint: ["Même ordre que SOMME.SI : la plage testée (B2:B9), le critère \"Matin\", puis la plage à moyenner (C2:C9).", "Same order as SUMIF: the tested range (B2:B9), the criterion \"Morning\", then the range to average (C2:C9)."],
+        solution: ["=MOYENNE.SI(B2:B9;\"Matin\";C2:C9)", "=AVERAGEIF(B2:B9,\"Morning\",C2:C9)"],
+        mustUse: "AVERAGEIF"
+      },
+      {
+        task: ["Quelle est la moyenne des participants admis, c'est-à-dire ceux qui ont au moins 10 ?", "What is the average of the participants who passed, meaning those with at least 10?"],
+        hint: ["Quand on teste les notes elles-mêmes, deux arguments suffisent : MOYENNE.SI(C2:C9;\">=10\"). La plage testée est aussi celle qu'on moyenne.", "When you test the scores themselves, two arguments are enough: AVERAGEIF(C2:C9,\">=10\"). The tested range is also the one averaged."],
+        solution: ["=MOYENNE.SI(C2:C9;\">=10\")", "=AVERAGEIF(C2:C9,\">=10\")"],
+        mustUse: "AVERAGEIF",
+        probes: [{ C3: 10 }]
+      },
+      {
+        task: ["Cheikh était absent et a reçu 0, ce qui fait baisser la moyenne. Calculez la moyenne de toute la classe sans compter les 0.", "Cheikh was absent and got 0, which drags the average down. Work out the whole class's average without counting the zeros."],
+        hint: ["MOYENNE(C2:C9) compte le 0 de Cheikh. Avec MOYENNE.SI, gardez seulement les notes différentes de zéro : \"<>0\".", "AVERAGE(C2:C9) counts Cheikh's 0. With AVERAGEIF, keep only the scores that aren't zero: \"<>0\"."],
+        solution: ["=MOYENNE.SI(C2:C9;\"<>0\")", "=AVERAGEIF(C2:C9,\"<>0\")"],
+        mustUse: "AVERAGEIF",
+        probes: [{ C7: 0 }]
+      },
+      {
+        task: ["Moyenne de la session du soir. Il n'y en a pas encore : affichez « Aucune note » au lieu de #DIV/0!.", "Average of the evening session. There isn't one yet: show \"No scores\" instead of #DIV/0!."],
+        hint: ["Sans aucune note à moyenner, MOYENNE.SI divise par zéro. Entourez-la de SIERREUR(…;\"Aucune note\").", "With no score to average, AVERAGEIF divides by zero. Wrap it in IFERROR(…,\"No scores\")."],
+        solution: ["=SIERREUR(MOYENNE.SI(B2:B9;\"Soir\";C2:C9);\"Aucune note\")", "=IFERROR(AVERAGEIF(B2:B9,\"Evening\",C2:C9),\"No scores\")"],
+        mustUse: ["AVERAGEIF", "IFERROR"],
+        bonus: true,
+        probes: [{ B2: ["Soir", "Evening"] }]
+      }
+    ]
+  },
+  IFERROR: {
+    result: "F2",
+    resultLabel: ["Résultat", "Result"],
+    rows: [
+      [["Vendeur", "Seller"], ["Ventes (€)", "Sales (€)"], ["Objectif (€)", "Target (€)"], null, ["Nom cherché", "Name to find"]],
+      ["Aminata", 1200, 1000, null, "Fatou"],
+      ["Ibrahima", 900, 1200],
+      ["Fatou", 1500, 1200],
+      ["Cheikh", 600, 800],
+      ["Ousmane", 1100, null],
+      ["Mariama", 950, 1000]
+    ],
+    challenges: [
+      {
+        task: ["Calculez le taux d'atteinte d'Ousmane (ventes ÷ objectif). Son objectif n'est pas encore fixé : affichez 0 au lieu de #DIV/0!.", "Work out Ousmane's achievement rate (sales ÷ target). His target isn't set yet: show 0 instead of #DIV/0!."],
+        hint: ["Tapez d'abord =B6/C6 pour voir l'erreur. Puis entourez le calcul : SIERREUR(B6/C6;0). Si le calcul marche, SIERREUR renvoie son résultat ; sinon, elle renvoie 0.", "First type =B6/C6 to see the error. Then wrap the calculation: IFERROR(B6/C6,0). If the calculation works, IFERROR returns its result; otherwise it returns 0."],
+        solution: ["=SIERREUR(B6/C6;0)", "=IFERROR(B6/C6,0)"],
+        mustUse: "IFERROR",
+        probes: [{ C6: 1000 }]
+      },
+      {
+        task: ["Même calcul, mais affichez le texte « À fixer » quand l'objectif manque.", "Same calculation, but show the text \"To be set\" when the target is missing."],
+        hint: ["Le 2e argument de SIERREUR peut être un texte, entre guillemets : \"À fixer\".", "IFERROR's 2nd argument can be text, in quotes: \"To be set\"."],
+        solution: ["=SIERREUR(B6/C6;\"À fixer\")", "=IFERROR(B6/C6,\"To be set\")"],
+        mustUse: "IFERROR",
+        probes: [{ C6: 1000 }]
+      },
+      {
+        task: ["Affichez les ventes de la personne dont le nom est en E2, ou « Inconnu » si ce nom n'est pas dans la liste.", "Show the sales of the person whose name is in E2, or \"Unknown\" if that name isn't in the list."],
+        hint: ["RECHERCHEV(E2;A2:C7;2;FAUX) trouve les ventes, mais renvoie #N/A pour un nom absent. Entourez-la de SIERREUR(…;\"Inconnu\"). Essayez de taper Moussa en E2.", "VLOOKUP(E2,A2:C7,2,FALSE) finds the sales, but returns #N/A for a missing name. Wrap it in IFERROR(…,\"Unknown\"). Try typing Moussa in E2."],
+        solution: ["=SIERREUR(RECHERCHEV(E2;A2:C7;2;FAUX);\"Inconnu\")", "=IFERROR(VLOOKUP(E2,A2:C7,2,FALSE),\"Unknown\")"],
+        mustUse: ["IFERROR", "VLOOKUP"],
+        probes: [{ E2: "Moussa" }, { E2: "Cheikh" }]
+      },
+      {
+        task: ["Calculez le taux d'atteinte de la personne en E2. Affichez 0 si le nom est introuvable OU si son objectif manque.", "Work out the achievement rate of the person in E2. Show 0 if the name can't be found OR if their target is missing."],
+        hint: ["Divisez deux RECHERCHEV (colonne 2 par colonne 3), puis entourez le tout d'un seul SIERREUR : il attrape aussi bien le #N/A que le #DIV/0!.", "Divide two VLOOKUPs (column 2 by column 3), then wrap the whole thing in a single IFERROR: it catches #N/A and #DIV/0! alike."],
+        solution: ["=SIERREUR(RECHERCHEV(E2;A2:C7;2;FAUX)/RECHERCHEV(E2;A2:C7;3;FAUX);0)", "=IFERROR(VLOOKUP(E2,A2:C7,2,FALSE)/VLOOKUP(E2,A2:C7,3,FALSE),0)"],
+        mustUse: ["IFERROR", "VLOOKUP"],
+        bonus: true,
+        probes: [{ E2: "Ousmane" }, { E2: "Moussa" }, { E2: "Cheikh" }]
+      }
+    ]
   }
 };
