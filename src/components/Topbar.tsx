@@ -14,6 +14,7 @@ export default function Topbar() {
   if (pathname === paths.favorites) crumbs.push(t("crumbFav"));
   else if (pathname === paths.learning) crumbs.push(t("crumbPaths"));
   else if (pathname === paths.translator) crumbs.push(t("crumbTranslator"));
+  else if (pathname === paths.errors()) crumbs.push(t("crumbErrors"));
   else {
     crumbs.push(t("crumbFns"));
     const e = BY_EN[decodeURIComponent(pathname.replace("/fonctions/", ""))];

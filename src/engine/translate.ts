@@ -35,7 +35,7 @@ const preferModern = (ens: string[]) => ens.find((x) => x.includes(".")) ?? ens[
 
 const ERRORS: readonly (readonly [string, string])[] = [
   ["#NOM?", "#NAME?"], ["#VALEUR!", "#VALUE!"], ["#DIV/0!", "#DIV/0!"], ["#REF!", "#REF!"],
-  ["#N/A", "#N/A"], ["#NUL!", "#NULL!"], ["#NOMBRE!", "#NUM!"],
+  ["#N/A", "#N/A"], ["#NUL!", "#NULL!"], ["#NOMBRE!", "#NUM!"], ["#PROPAGATION!", "#SPILL!"], ["#CALC!", "#CALC!"],
 ];
 const BOOLS: readonly (readonly [string, string])[] = [["VRAI", "TRUE"], ["FAUX", "FALSE"]];
 const IDENT = /[\p{L}_$\\]/u, IDENT_REST = /[\p{L}\p{N}._$\\]/u;

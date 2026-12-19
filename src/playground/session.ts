@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { Lang } from "../data/types";
 import type { Scalar } from "../engine/engine";
 
-export interface Feedback { type: "ok" | "warn" | "err" | "info"; title?: string; body: string; next?: boolean }
+export interface Feedback { type: "ok" | "warn" | "err" | "info"; title?: string; body: string; next?: boolean; link?: { to: string; label: string } }
 
 /** État de travail d'un bac à sable, gardé pendant la visite (pas sauvegardé). */
 export interface Session {

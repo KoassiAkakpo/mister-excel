@@ -183,3 +183,11 @@ describe("INDEX, EQUIV et ESTNUM", () => {
   });
 });
 
+describe("plages de tailles différentes", () => {
+  it("SOMME.SI.ENS renvoie #VALEUR! au lieu de planter", () => {
+    expect(calc('=SOMME.SI.ENS(C2:C9;A2:A5;"Paris")')).toBe("#VALEUR!");
+    expect(calc('=SOMME.SI.ENS(C2:C3;A2:A9;"Paris")')).toBe("#VALEUR!");
+    expect(message('=SOMME.SI.ENS(C2:C9;A2:A5;"Paris")')).toMatch(/même taille/);
+  });
+});
+

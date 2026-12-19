@@ -5,7 +5,10 @@ import { astUses, createEngine, type Scalar, type SheetCtx } from "../engine/eng
 import { canInsertRef, fnContext, tokenize } from "../engine/highlight";
 import { cellKey, parseArea, parseRef, type Cell } from "../engine/refs";
 import { useT } from "../i18n";
+import { Link } from "react-router";
+import { ENGINE_ERROR } from "../lib/decode";
 import { BY_EN, nameIn } from "../lib/functions";
+import { paths } from "../lib/routes";
 import { useApp, useToast } from "../store";
 import FormulaBar, { type Caret } from "./FormulaBar";
 import { isPracticed } from "./progress";
@@ -157,7 +160,10 @@ export default function Playground({ e, def, ref }: { e: FnEntry; def: Playgroun
   function verify() {
     if (out.kind === "blank") return say({ type: "info", body: t("pg_empty") });
     if (out.kind === "syntax") return say({ type: "err", title: t("pg_synTitle"), body: out.msg });
-    if (out.kind === "error") return say({ type: "err", title: t("pg_errTitle", { e: eng.errLabel(out.err.code) }), body: eng.errMsg(out.err) });
+    if (out.kind === "error") {
+      const e = eng.errLabel(out.err.code), id = ENGINE_ERROR[out.err.code];
+      return say({ type: "err", title: t("pg_errTitle", { e }), body: eng.errMsg(out.err), link: id && { to: paths.errors(id), label: t("pg_errLink", { e }) } });
+    }
     const expected = eng.run(pick(ch.solution), sheet);
     if (expected.kind !== "value" || !eng.same(out.v, expected.v)) {
       if (expected.kind === "value" && typeof out.v === "string" && loose(out.v) === loose(expected.v)) {
@@ -249,6 +255,7 @@ export default function Playground({ e, def, ref }: { e: FnEntry; def: Playgroun
         <div role="status" className={`mb-3 rounded-[10px] border px-4 py-3.5 text-sm leading-[1.55] ${fbStyle[s.feedback.type]}`}>
           {s.feedback.title && <b className="mb-[3px] block text-[14.5px]">{s.feedback.title}</b>}
           {s.feedback.body}
+          {s.feedback.link && <div className="mt-1.5"><Link to={s.feedback.link.to} className="font-bold underline underline-offset-2 hover:no-underline">{s.feedback.link.label} →</Link></div>}
           {s.feedback.next && <div><button onClick={() => goChallenge(nextChallenge())} className={`${btnMain} mt-3`}>{t("pg_next")} →</button></div>}
         </div>
       )}

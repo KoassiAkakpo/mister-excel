@@ -57,6 +57,9 @@ export default function Sidebar() {
         <NavLink to={paths.translator} className={({ isActive }) => navClass(isActive)}>
           <span className="w-5 text-center text-[15px]">🔁</span>{t("navTranslator")}
         </NavLink>
+        <NavLink to={paths.errors()} className={({ isActive }) => navClass(isActive)}>
+          <span className="w-5 text-center text-[15px]">🩺</span>{t("navErrors")}
+        </NavLink>
       </nav>
 
       <div className={label}>{t("byCat")}</div>

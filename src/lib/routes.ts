@@ -5,4 +5,5 @@ export const paths = {
   favorites: "/favoris",
   learning: "/parcours",
   translator: "/traducteur",
+  errors: (id?: string) => (id ? `/erreurs?e=${id}` : "/erreurs"),
 };

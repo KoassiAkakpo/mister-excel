@@ -425,6 +425,10 @@ function makeEngine(lang: Lang) {
       try { return E(n[0]); }
       catch (e) { if (e instanceof XlErr && e.code !== "SOON") return E(n[1]) ?? 0; throw e; }
     } },
+    IFNA: { min: 2, max: 2, lazy: true, f: (n, E) => {
+      try { return E(n[0]); }
+      catch (e) { if (e instanceof XlErr && e.code === "NA") return E(n[1]) ?? 0; throw e; }
+    } },
     SUMIF: { min: 2, max: 3, f: (a, label) => {
       const R = needRange(a[0], label, 1);
       return sum(picked(R, optRange(a, 2, label, R), critOf(a[1])));
@@ -440,7 +444,8 @@ function makeEngine(lang: Lang) {
       if (a.length % 2 === 0) throw new SynErr(bi(`${label} attend des paires plage + critère après la plage à additionner.`, `${label} expects range + criterion pairs after the sum range.`));
       // L'erreur classique : l'ordre de SOMME.SI (plage; critère; somme_plage).
       if (!isRange(a[1])) throw new XlErr("VALUE", bi(`Dans ${label}, la plage à additionner vient en premier, puis les paires plage + critère. C'est l'inverse de SOMME.SI : ${label}(somme_plage; plage1; critère1; …).`, `In ${label}, the range to add up comes first, then the range + criterion pairs. It's the reverse of SUMIF: ${label}(sum_range, range1, criterion1, …).`));
-      const { ok } = ifsPairs(a, 1, label);
+      const { w, h, ok } = ifsPairs(a, 1, label);
+      if (S.w !== w || S.h !== h) throw new XlErr("VALUE", bi(`La plage à additionner (${areaName(S)}) et les plages testées doivent avoir la même taille.`, `The range to add up (${areaName(S)}) and the tested ranges must be the same size.`));
       let s = 0;
       S.vals.forEach((row, i) => row.forEach((y, j) => { if (typeof y === "number" && ok(i, j)) s += y; }));
       return s;

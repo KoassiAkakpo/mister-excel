@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Lang } from "../data/types";
 import { PageHeader } from "../components/ui";
-import { tokenize } from "../engine/highlight";
+import FormulaText from "../components/FormulaText";
 import { detectLang, translateFormula, type TranslationNote } from "../engine/translate";
 import { useT } from "../i18n";
 import { paths } from "../lib/routes";
@@ -26,7 +26,6 @@ export default function TranslatorPage() {
   // Sans indice dans la formule, on suppose qu'elle vient de l'autre langue que celle de l'interface.
   const from: Lang = forced === "fr" || forced === "en" ? forced : (detected ?? (lang === "fr" ? "en" : "fr"));
   const tr = useMemo(() => (src ? translateFormula(src, from) : null), [src, from]);
-  const out = tr ? tokenize(tr.text).tokens : [];
 
   /** La formule et la langue source vivent dans l'URL : une traduction se partage par un lien.
       flushSync : sinon une frappe rapide dans le champ perd des lettres (cf. CLAUDE.md). */
@@ -89,11 +88,7 @@ export default function TranslatorPage() {
             <button onClick={copy} disabled={!tr} className="text-xs font-bold tracking-normal text-faint normal-case hover:text-brand disabled:opacity-0">⧉ {t("tr_copy")}</button>
           </div>
           <output aria-live="polite" className="flex-1 px-5 py-4 font-mono text-[15px] leading-relaxed break-all whitespace-pre-wrap text-ink">
-            {tr ? out.map((tk, i) =>
-              tk.k === "ref" ? <span key={i} style={{ color: tk.color }}>{tk.s}</span>
-              : tk.k === "str" ? <span key={i} className="text-[#B45309]">{tk.s}</span>
-              : tk.k === "fn" ? <span key={i} className="font-semibold text-brand">{tk.s}</span>
-              : tk.s)
+            {tr ? <FormulaText formula={tr.text} />
             : <span className="font-sans text-faint">{t("tr_empty")}</span>}
           </output>
         </div>

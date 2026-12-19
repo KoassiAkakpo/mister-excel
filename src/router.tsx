@@ -4,6 +4,7 @@ import FavoritesPage from "./pages/FavoritesPage";
 import FunctionPage from "./pages/FunctionPage";
 import LibraryPage from "./pages/LibraryPage";
 import PathsPage from "./pages/PathsPage";
+import ErrorsPage from "./pages/ErrorsPage";
 import TranslatorPage from "./pages/TranslatorPage";
 
 export const router = createBrowserRouter([
@@ -15,6 +16,7 @@ export const router = createBrowserRouter([
       { path: "favoris", element: <FavoritesPage /> },
       { path: "parcours", element: <PathsPage /> },
       { path: "traducteur", element: <TranslatorPage /> },
+      { path: "erreurs", element: <ErrorsPage /> },
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },
