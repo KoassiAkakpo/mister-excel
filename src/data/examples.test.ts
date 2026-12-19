@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { createEngine, type Scalar, type SheetCtx } from "../engine/engine";
+import { parseArea, parseRef } from "../engine/refs";
+import { CURATED } from "./curated";
+import type { CellInit, Example, ExampleGrid, Lang } from "./types";
+
+/* Les mini-feuilles des exemples : chaque formule doit pointer vers ses données
+   et, quand le moteur sait la calculer, donner le résultat affiché. */
+
+const pickCell = (v: CellInit | undefined, lang: Lang): Scalar =>
+  (Array.isArray(v) ? v[lang === "fr" ? 0 : 1] : (v ?? null)) as Scalar;
+
+function sheetOf(g: ExampleGrid, lang: Lang): SheetCtx {
+  const at = parseRef(g.at)!;
+  return {
+    get: (c, r) => (c === at.c && r === at.r ? null : pickCell(g.rows[r - 1]?.[c - 1], lang)),
+    isSelf: (c1, r1, c2, r2) => at.c >= c1 && at.c <= c2 && at.r >= r1 && at.r <= r2,
+  };
+}
+
+const illustrated: [string, string, Example][] = Object.entries(CURATED).flatMap(([en, s]) =>
+  [...s.examples, ...(s.advanced ? [s.advanced] : [])]
+    .map((x, i) => [en, `${en} exemple ${i + 1}`, x] as [string, string, Example])
+    .filter(([, , x]) => x.grid));
+
+describe("mini-feuilles des exemples", () => {
+  it("il y en a", () => expect(illustrated.length).toBeGreaterThan(0));
+
+  for (const [, name, x] of illustrated) {
+    const g = x.grid!;
+    it(`${name} : le résultat a sa place`, () => {
+      const at = parseRef(g.at)!;
+      expect(at).not.toBeNull();
+      expect(g.rows[0]?.length, "la ligne 1 porte les en-têtes").toBeGreaterThan(0);
+      g.result.forEach((row, dr) => row.forEach((_, dc) => {
+        const v = g.rows[at.r - 1 + dr]?.[at.c - 1 + dc];
+        expect(v ?? null, `cellule déjà remplie sous le résultat (${dr}, ${dc})`).toBeNull();
+      }));
+      if (g.note) {
+        // La note (environ 3 colonnes sur 2 lignes) ne doit cacher ni données ni résultat.
+        const n = parseRef(g.noteAt ?? "")!;
+        expect(n).not.toBeNull();
+        for (let c = n.c; c < n.c + 3; c++) for (let r = n.r; r < n.r + 2; r++) {
+          const inRes = c >= at.c && c < at.c + Math.max(...g.result.map((x) => x.length)) && r >= at.r && r < at.r + g.result.length;
+          const v = g.rows[r - 1]?.[c - 1];
+          expect(!inRes && (v === null || v === undefined), `la note recouvre ${String.fromCharCode(64 + c)}${r}`).toBe(true);
+        }
+      }
+    });
+
+    it(`${name} : chaque référence pointe vers des données`, () => {
+      // Utile surtout quand le moteur ne calcule pas la fonction : une cellule décalée passerait inaperçue.
+      for (const lang of ["fr", "en"] as const) {
+        const f = x.formula[lang === "fr" ? 0 : 1].replace(/"[^"]*"/g, '""');
+        for (const m of f.matchAll(/\$?([A-Z]{1,2})\$?(\d+)(?::\$?([A-Z]{1,2})\$?(\d+))?/g)) {
+          const a = parseArea(m[0].replace(/\$/g, ""))!;
+          let filled = false;
+          for (let c = a.c1; c <= a.c2; c++) for (let r = a.r1; r <= a.r2; r++) {
+            const v = g.rows[r - 1]?.[c - 1];
+            if (v !== null && v !== undefined && v !== "") filled = true;
+          }
+          expect(filled, `${m[0]} est vide (${lang})`).toBe(true);
+        }
+      }
+    });
+
+    for (const lang of ["fr", "en"] as const) {
+      it.skipIf(g.check === false)(`${name} (${lang}) : la formule se lit et donne le résultat affiché`, () => {
+        const out = createEngine(lang).run(x.formula[lang === "fr" ? 0 : 1], sheetOf(g, lang));
+        expect(out.kind, "erreur de syntaxe").not.toBe("syntax");
+        if (out.kind === "error") {
+          // SOON : fonction connue mais pas encore calculée par le moteur.
+          expect(out.err.code, out.err.code === "NAME" ? "nom de fonction inconnu" : "la formule renvoie une erreur").toBe("SOON");
+          return;
+        }
+        if (out.kind !== "value") return;
+        expect(g.result.length === 1 && g.result[0].length === 1, "le moteur ne renvoie qu'une valeur").toBe(true);
+        const want = pickCell(g.result[0][0], lang);
+        if (typeof want === "number") expect(out.v).toBeCloseTo(want, 6);
+        else expect(out.v).toBe(want);
+      });
+    }
+  }
+});

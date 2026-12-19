@@ -4,6 +4,7 @@ import { CATS } from "../data/categories";
 import { PLAYGROUNDS } from "../data/playgrounds";
 import { trackStep } from "../data/tracks";
 import type { Example, FnEntry, Lang } from "../data/types";
+import ExampleSheet from "../components/ExampleSheet";
 import FavButton from "../components/FavButton";
 import { TrackBanner, TrackNext } from "../components/TrackParts";
 import { nextInTrack } from "../lib/tracks";
@@ -173,8 +174,17 @@ function ExampleBox({ x, advanced = false }: { x: Example; advanced?: boolean })
     <div className={`rounded-xl border px-5 py-[18px] ${advanced ? "border-[#CBE3CE] bg-[#EFF7EE]" : "border-line bg-[#FBFCF8]"}`}>
       {advanced && <span className="mb-3 inline-block rounded-full bg-sun px-[9px] py-[3px] text-[10px] font-extrabold tracking-[.1em] text-sun-ink">{t("advanced")}</span>}
       <div className="mb-[9px] text-sm font-extrabold">{pick(x.title)}</div>
-      <div className={`mb-2.5 inline-block rounded-lg px-3.5 py-[9px] font-mono text-[13.5px] break-all ${advanced ? "bg-brand text-white" : "bg-forest text-[#DFF2E4]"}`}>{pick(x.formula)}</div>
-      <p className="text-sm leading-relaxed text-muted">{pick(x.explanation)}</p>
+      {x.grid ? (
+        <>
+          <p className="mb-3 text-sm leading-relaxed text-muted">{pick(x.explanation)}</p>
+          <ExampleSheet grid={x.grid} formula={pick(x.formula)} />
+        </>
+      ) : (
+        <>
+          <div className={`mb-2.5 inline-block rounded-lg px-3.5 py-[9px] font-mono text-[13.5px] break-all ${advanced ? "bg-brand text-white" : "bg-forest text-[#DFF2E4]"}`}>{pick(x.formula)}</div>
+          <p className="text-sm leading-relaxed text-muted">{pick(x.explanation)}</p>
+        </>
+      )}
     </div>
   );
 }

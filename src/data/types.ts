@@ -11,7 +11,37 @@ export interface Category { name: Bi; color: string; bg: string }
 
 export interface FnArg { name: Bi; role: Bi; required?: boolean }
 
-export interface Example { title: Bi; formula: Bi; explanation: Bi }
+export interface Example {
+  title: Bi;
+  formula: Bi;
+  explanation: Bi;
+  /** Mini-feuille illustrée : les données, la formule placée dans une cellule et son résultat. */
+  grid?: ExampleGrid;
+}
+
+/** Format d'affichage d'une cellule de la mini-feuille. Les dates s'écrivent "2026-12-18"
+    (ou "2026-12-18T14:35"), les durées en jours comme dans Excel (0,25 = 6 h). */
+export type CellFmt = "eur" | "eur2" | "dec1" | "dec2" | "pct" | "pct1" | "date" | "datetime" | "duration";
+
+/** Une capture d'Excel reconstruite : la formule de l'exemple doit pointer vers ces cellules. */
+export interface ExampleGrid {
+  /** Cellules à partir de A1, ligne par ligne. La ligne 1 sert d'en-têtes. */
+  rows: CellInit[][];
+  /** Cellule qui contient la formule (ex. "E2"). */
+  at: string;
+  /** Résultat affiché à partir de `at` ; plusieurs lignes ou colonnes pour un tableau dynamique.
+      Une formule « recopiée vers le bas » se montre en mettant ses autres résultats dans `rows`. */
+  result: CellInit[][];
+  /** Format d'affichage, par lettre de colonne ("B") ou par cellule ("B3", prioritaire). */
+  fmt?: Partial<Record<string, CellFmt>>;
+  /** Zone remplie en recopiant la formule (ex. "F2:G4") : ses colonnes ont l'en-tête vert du résultat. */
+  copied?: string;
+  /** false : le moteur ne sait pas lire cette formule (ex. appel direct d'un LAMBDA), le test ne la vérifie pas. */
+  check?: false;
+  /** Annotation manuscrite, placée dans la cellule `noteAt`. */
+  note?: Bi;
+  noteAt?: string;
+}
 
 /** Fiche complète d'une fonction (rédigée, ou générée pour les fonctions sans fiche). */
 export interface FnSheet {
